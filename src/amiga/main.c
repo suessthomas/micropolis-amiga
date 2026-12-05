@@ -53,6 +53,9 @@
 #include <workbench/startup.h>
 #include <workbench/workbench.h>
 
+#include <graphics/clip.h>
+#include <graphics/layers.h>
+#include "c2p.h"
 #include "version.h"
 #include "buildinfo.h"
 static const char verstag[] __attribute__((used)) = "$VER: Micropolis " VERSION " (" VER_DATE ")";
@@ -241,20 +244,30 @@ static int dbg_scroll;                  /* test option scroll=N: scroll N tiles 
 static int debug_show;                  /* test option show=eval|graph: keep messages away so the panel can be photographed */
 static const int panning = 0;            /* (right button is the menu button now) */
 static int mouse_x = -1, mouse_y = -1;   /* last window position, for edge scrolling */
-static int edge_on, edge_n;               /* the mouse is at an edge: since when (edge_t0), loops counted */
+static int edge_on, edge_n;               /* the mouse is at an edge: since when (edge_t0), tiles moved since then */
 static struct timeval edge_t0;
 static int key_held, key_dx, key_dy, key_n;  /* a scroll key (cursor keys, W A S D) held down: its raw code and direction */
 static struct timeval key_t0, key_last;      /* when it went down, when it was last seen (key down or keyboard repeat) */
 
-/* both kinds of scrolling speed up alike: a short wait first, then a tile every 4th, every 2nd, every picture, 2 tiles */
-static int scroll_accel(long ms, int *n)       /* tiles to move in this picture */
+/* Both kinds of scrolling speed up alike, by time, not by pictures: after a short wait 8 tiles per second, after 0.9 s 16,
+ * after 1.8 s 40. A slow machine moves several tiles in one picture and gets there as fast as a quick one (up to 0.8.20 it
+ * was a tile every 4th, every 2nd picture ..., which on an A500 with 8 pictures per second was only 2 tiles per second).
+ * At most 6 tiles per picture: further steps cannot move the picture on the screen and need a full redraw. */
+#define SCROLL_MAX_STEP 6
+static int scroll_accel(long ms, int *n)       /* tiles to move in this picture; *n: tiles moved since the start */
 {
-    int every, step;
+    long milli, due;                           /* thousandths of a tile that should have been moved by now */
+    int step;
     if (ms < 300) return 0;
-    every = ms < 900 ? 4 : ms < 1800 ? 2 : 1; step = ms >= 1800 ? 2 : 1;
-    return (++*n % every) ? 0 : step;
+    if (ms < 900) milli = (ms - 300) * 8;
+    else if (ms < 1800) milli = 600 * 8 + (ms - 900) * 16;
+    else milli = 600 * 8 + 900 * 16 + (ms - 1800) * 40;
+    due = milli / 1000 + 1;                    /* +1: the first tile right after the wait */
+    step = (int)(due - *n);
+    if (step <= 0) return 0;
+    *n = (int)due;                             /* too far behind: the rest is dropped, so that it does not race afterwards */
+    return step > SCROLL_MAX_STEP ? SCROLL_MAX_STEP : step;
 }
-
 #define NTOOLS 18
 static UBYTE *toolicons2;              /* toolicons2.bin: uniform 32x32 set (colours from pen 48 up) */
 static int toolicons2_n, toolicons2_t;
@@ -469,6 +482,13 @@ static const UBYTE *sprite_frame(const SimSprite *s, int *w, int *h)
  * although a step moves a train 4 and a plane 8 pixels. A jump (a new sprite, a turn at the map edge) is drawn as it is. */
 #define OBJ_HZ 20
 #define TILE_HZ 12                                    /* animated tiles (the traffic dots, smoke, water): own, calmer clock */
+/* On a slow machine almost every animated tile changes in every picture (12 steps a second, but only a few pictures), and
+ * sending them is most of the work: an A500 with a 68030 on an ECS screen drew about 170 changed cells per picture at
+ * 3 pictures per second, an A2000 with a 68060 about 40 at 40 per second. So the tiles step at most every second picture's
+ * worth of time: the gap between two steps is at least twice the time the last picture took (frame_us). Fast machines
+ * keep the 12 steps a second. */
+static long frame_us;                                 /* time of the last render_frame (drawing and sending) */
+static unsigned long tile_last_ms;                    /* when the tiles last stepped (ms, from gettimeofday) */
 #define MAX_GLIDE 24
 static struct glide { const SimSprite *s; short px, py, cx, cy; } glide[24];
 static int n_glide, glide_frac = 256;                 /* 0..256: how far the pictures are between the last and the current step */
@@ -663,7 +683,7 @@ static void draw_toolbar(void)
     draw_tool_buttons();
     }
     if (tool_hover >= 100) {                                           /* a small button: its name */
-        static const char *const bname[NBTN] = { N_("Undo"), N_("Redo"), N_("Pause"), N_("Slow"), N_("Medium"), N_("Fast") };
+        static const char *const bname[NBTN] = { N_("Undo"), N_("Redo"), N_("Pause"), N_("Turtle"), N_("Slow"), N_("Medium"), N_("Fast") };   /* the order of the buttons */
         if (tool_hover - 100 < NBTN) {
             gfx_target(fb, SCR_W);
             gfx_colors(PEN_V_YELLOW, PEN_BAR);
@@ -831,7 +851,7 @@ static int panels_open(void)
     return n;
 }
 
-/* How the picture reaches an RTG screen (BLIT= tooltype; chipset screens ignore it):
+/* How the picture reaches the screen (BLIT= tooltype; on chipset screens only auto, atlas and wpa = WriteChunkyPixels):
  * auto   the default: measures atlas and wpa for a few seconds after the start and keeps the faster one (see auto_step)
  * atlas  the tile set is kept in the graphics card's memory, a cell that shows only its tile is copied there by the card
  *        (BltBitMapRastPort), everything else goes the wpa way. Wins where the bus is slow and the CPU fast: on a ZZ9000 in a
@@ -852,7 +872,7 @@ static int blit_mode = BM_AUTO;
 #define AUTO_CELLS 3000
 #define AUTO_MAX_CELLS 600                  /* frames with more changed cells (scrolling, a full redraw) do not count; animated tiles alone can be 250 */
 static int auto_phase;
-static long auto_us[2], auto_cells[2], auto_frames[2];
+static long auto_us[4], auto_cells[4], auto_frames[4];      /* per phase, see auto_kinds() */
 /* MERGE= tooltype: changed cells are sent as rectangles; a rectangle may include this many unchanged cells (16x16) to save a
  * blit. -1 = one blit per run of changed cells in a row, as up to 0.8.14. Measured on a ZZ9000 in a Zorro II slot (68060):
  * a blit costs about 70 us, a pixel about 0.55 us (the bus), so one unchanged cell costs twice what a saved blit brings:
@@ -911,10 +931,52 @@ static void build_pal16(void)
 }
 static ULONG ctable[256];                  /* 0x00RRGGBB for each palette index */
 
+/* Chipset screens: our own chunky-to-planar conversion (c2p.h), about 2.7 times faster than WriteChunkyPixels on a 68030
+ * (AGA, 8 planes). It writes straight into the screen's bitmap, so it goes through the window's layer by hand: only the visible
+ * parts (ClipRects that are not obscured) are written, as graphics.library would do; a part that does not start and end on a 16 pixel
+ * column (a panel window over the map) goes the WriteChunkyPixels way. Returns 0 when it cannot be used at all. */
+static int own_c2p = 1;                    /* BLIT=wcp: chipset screens use only WriteChunkyPixels (as up to 0.8.20) */
+static int c2p_layer(UBYTE *buf, int stride, int sx, int sy, struct RastPort *rp, int dx, int dy, int w, int h)
+{
+    struct Layer *ly = rp->Layer;
+    struct BitMap *bm = rp->BitMap;
+    int depth = GetBitMapAttr(bm, BMA_DEPTH);
+    if (!own_c2p || !ly || (depth != 8 && depth != 4) || w <= 0 || h <= 0) return 0;
+    if (ly->Scroll_X || ly->Scroll_Y || ly->SuperBitMap) return 0;
+    {
+        int x0 = ly->bounds.MinX + dx, y0 = ly->bounds.MinY + dy, x1 = x0 + w - 1, y1 = y0 + h - 1;   /* screen coordinates */
+        const UBYTE *lut = planar16 ? lut16 : NULL;
+        LockLayerRom(ly);
+        WaitBlit();                                                       /* a scroll or tile blit may still be at work */
+        for (struct ClipRect *cr = ly->ClipRect; cr; cr = cr->Next) {
+            int ax, ay, bx, by;
+            if (cr->obscured) continue;                                     /* covered by another window (simple refresh: nothing to keep) */
+            ax = cr->bounds.MinX > x0 ? cr->bounds.MinX : x0; bx = cr->bounds.MaxX < x1 ? cr->bounds.MaxX : x1;
+            ay = cr->bounds.MinY > y0 ? cr->bounds.MinY : y0; by = cr->bounds.MaxY < y1 ? cr->bounds.MaxY : y1;
+            if (ax > bx || ay > by) continue;
+            if ((ax & 15) == 0 && ((bx + 1) & 15) == 0)
+                c2p16(bm, depth, buf + (long)(sy + ay - y0) * stride + sx + (ax - x0), stride, ax, ay, bx - ax + 1, by - ay + 1, lut);
+            else {                                                        /* not on 16 pixel columns: the system's way, for this part only */
+                static UBYTE band[MAX_W * 16];
+                for (int yy = ay; yy <= by; yy += 16) {
+                    int n = by - yy + 1 < 16 ? by - yy + 1 : 16, ww = bx - ax + 1;
+                    const UBYTE *src = buf + (long)(sy + yy - y0) * stride + sx + (ax - x0);
+                    if (lut) { UBYTE *d = band; for (int r = 0; r < n; r++) for (int xx = 0; xx < ww; xx++) *d++ = lut[src[r * stride + xx]]; src = band; }
+                    WriteChunkyPixels(rp, ax - ly->bounds.MinX, yy - ly->bounds.MinY, bx - ly->bounds.MinX, yy + n - 1 - ly->bounds.MinY,
+                                      (UBYTE *)src, lut ? ww : stride);
+                }
+            }
+        }
+        UnlockLayerRom(ly);
+    }
+    return 1;
+}
+
 /* copy a rectangle of a chunky buffer into a window's rastport (palette screens: LUT8, deeper screens: colour table) */
 static void blit_buf(UBYTE *buf, int stride, int sx, int sy, struct RastPort *rp, int dx, int dy, int w, int h)
 {
-    if (planar16) {
+    if (planar && c2p_layer(buf, stride, sx, sy, rp, dx, dy, w, h)) ;
+    else if (planar16) {
         static UBYTE band[MAX_W * 16];
         for (int y0 = 0; y0 < h; y0 += 16) {
             int n = h - y0 < 16 ? h - y0 : 16;
@@ -968,13 +1030,17 @@ static int atlas_make(struct Screen *scr)
         sprintf(b, "before the atlas (needs %lu KB)", (unsigned long)((ULONG)cols * 16 * ATLAS_TALL * 16 * p96GetBitMapAttr(sbm, P96BMA_BYTESPERPIXEL) >> 10));
         card_mem_log(scr, b);
     }
-    atlas = AllocBitMap(cols * 16, ATLAS_TALL * 16, GetBitMapAttr(sbm, BMA_DEPTH), BMF_MINPLANES | BMF_DISPLAYABLE, sbm);
+    atlas = AllocBitMap(cols * 16, ATLAS_TALL * 16, GetBitMapAttr(sbm, BMA_DEPTH), BMF_MINPLANES | BMF_DISPLAYABLE, sbm);   /* chipset: a friend of the interleaved screen, so one blit copies all planes of a tile */
     if (!atlas) { logmsg("atlas: AllocBitMap failed"); return 0; }
     InitRastPort(&arp);
     arp.BitMap = atlas;
     for (int c = 0; c < cols; c++) {                    /* 64 tiles one below the other are 16 x 1024 pixels with a stride of 16 */
         UBYTE *src = tiles + (long)c * ATLAS_TALL * 256;
-        if (true_color) WriteLUTPixelArray(src, 0, 0, 16, &arp, ctable, c * 16, 0, 16, ATLAS_TALL * 16, CTABFMT_XRGB8);
+        if (planar) {                                   /* chipset: bitplanes in chip RAM, the blitter copies the tiles; 16 colours: through lut16 */
+            static UBYTE col16[16 * ATLAS_TALL * 16];
+            if (planar16) { for (long i = 0; i < (long)sizeof col16; i++) col16[i] = lut16[src[i]]; src = col16; }
+            WriteChunkyPixels(&arp, c * 16, 0, c * 16 + 15, ATLAS_TALL * 16 - 1, src, 16);
+        } else if (true_color) WriteLUTPixelArray(src, 0, 0, 16, &arp, ctable, c * 16, 0, 16, ATLAS_TALL * 16, CTABFMT_XRGB8);
         else WritePixelArray(src, 0, 0, 16, &arp, c * 16, 0, 16, ATLAS_TALL * 16, RECTFMT_LUT8);
     }
     WaitBlit();
@@ -996,21 +1062,63 @@ static void atlas_blit(struct RastPort *rp, int col, int row, int tile)
     BltBitMapRastPort(atlas, (tile / ATLAS_TALL) * 16, (tile % ATLAS_TALL) * 16, rp, TB_W + col * 16, BAR_H + row * 16, 16, 16, 0xC0);
 }
 
-/* BLIT=auto: one frame of the tile view was sent (cells changed cells in us microseconds) */
+/* BLIT=auto: the ways to measure, one per phase. Always the atlas first, then without it: RTG WritePixelArray; chipset our
+ * c2p with 16 pixels, on a 68040/060 also with 32 pixels (one long per plane: may win where the chip bus is 32 bits wide; on
+ * a 68020/030 it lost everywhere), and WriteChunkyPixels. Measured on real hardware, ECS, 4 planes, per 16x16 cell: A500
+ * 68030/40 our c2p 409 us, WriteChunkyPixels 953 us; A2000 68060/50 182 against 310 us; but large areas are equal on the
+ * A2000, and other machines may differ, so it is measured. C2P=16/32 fixes the width, BLIT=wcp leaves c2p out. */
+enum { AK_ATLAS, AK_C2P, AK_C2P32, AK_WCP };
+static int auto_kind[4], auto_nkinds;
+static int c2p_forced;                                    /* C2P=16 / C2P=32 given: no measuring of the width */
+static void auto_kinds(void)                              /* the list, made once (the phases change own_c2p and c2p_wide) */
+{
+    if (auto_nkinds) return;
+    auto_kind[auto_nkinds++] = AK_ATLAS;
+    auto_kind[auto_nkinds++] = AK_C2P;                    /* RTG: wpa */
+    if (planar && own_c2p && !c2p_forced && !c2p_wide && (SysBase->AttnFlags & AFF_68040)) auto_kind[auto_nkinds++] = AK_C2P32;
+    if (planar && own_c2p) auto_kind[auto_nkinds++] = AK_WCP;
+}
+static const char *auto_name(int kind)
+{
+    return kind == AK_ATLAS ? "atlas" : kind == AK_C2P ? (!planar ? "wpa" : c2p_wide && c2p_forced ? "c2p 32 pixels" : "c2p 16 pixels")
+         : kind == AK_C2P32 ? "c2p 32 pixels" : "WriteChunkyPixels";
+}
+static int c2p_wide_default;                              /* the width outside the C2P32 phase */
+static void auto_use(int kind)                            /* set up the drawing for this way (the atlas phase: c2p for the rest) */
+{
+    if (!planar) return;
+    own_c2p = kind != AK_WCP;
+    c2p_wide = kind == AK_C2P32 ? 1 : c2p_wide_default;
+}
+/* one frame of the tile view was sent: cells changed cells in us microseconds */
 static void auto_step(int cells, long us)
 {
-    char b[200];
+    char b[320];
     if (cells <= 0 || cells > AUTO_MAX_CELLS) return;
+    if (us > (long)cells * 5000L) return;                 /* over 5 ms a cell: an open menu or requester held the layers (an A500 needs about 1 ms) */
+    auto_kinds();
     auto_us[auto_phase] += us; auto_cells[auto_phase] += cells; auto_frames[auto_phase]++;
     if (auto_frames[auto_phase] < AUTO_FRAMES || auto_cells[auto_phase] < AUTO_CELLS) return;
-    if (auto_phase == 0) { auto_phase = 1; return; }      /* now the same without the atlas */
-    {   long a = auto_us[0] * 10 / auto_cells[0], w = auto_us[1] * 10 / auto_cells[1];       /* tenths of a microsecond per cell */
-        int keep = a < w;
-        sprintf(b, "blit auto: atlas %ld.%ld us/cell (%ld cells, %ld frames), wpa %ld.%ld us/cell (%ld cells, %ld frames): using %s",
-                a / 10, a % 10, auto_cells[0], auto_frames[0], w / 10, w % 10, auto_cells[1], auto_frames[1], keep ? "atlas" : "wpa");
+    if (auto_phase + 1 < auto_nkinds) { auto_phase++; auto_use(auto_kind[auto_phase]); return; }
+    {   long t[4]; int best = -1, rest = -1;              /* tenths of a microsecond per cell; -1: not measured. rest: best without the atlas */
+        for (int i = 0; i < auto_nkinds; i++) {
+            t[i] = auto_cells[i] ? auto_us[i] * 10 / auto_cells[i] : -1;
+            if (t[i] < 0 || (i == 0 && !atlas)) continue;
+            if (best < 0 || t[i] < t[best]) best = i;
+            if (i > 0 && (rest < 0 || t[i] < t[rest])) rest = i;
+        }
+        if (rest < 0) rest = 1;
+        if (best < 0) best = rest;
+        strcpy(b, "blit auto:");
+        for (int i = 0; i < auto_nkinds; i++)
+            if (t[i] >= 0) sprintf(b + strlen(b), " %s %ld.%ld us/cell (%ld cells, %ld frames),", auto_name(auto_kind[i]), t[i] / 10, t[i] % 10, auto_cells[i], auto_frames[i]);
+        sprintf(b + strlen(b), " using %s", auto_name(auto_kind[best]));
+        if (best == 0 && planar) sprintf(b + strlen(b), " (other cells: %s)", auto_name(auto_kind[rest]));
         logmsg(b);
-        if (keep) blit_mode = BM_ATLAS;
-        else { blit_mode = BM_WPA; WaitBlit(); FreeBitMap(atlas); atlas = NULL; }
+        auto_use(auto_kind[rest]);                        /* the way for everything the atlas does not copy */
+        if (auto_kind[rest] == AK_C2P32) c2p_wide = 1;
+        if (best == 0) blit_mode = BM_ATLAS;
+        else { blit_mode = BM_WPA; if (atlas) { WaitBlit(); FreeBitMap(atlas); atlas = NULL; } }
     }
 }
 
@@ -1134,26 +1242,45 @@ static long elapsed_us(void)
 /* residential / commercial / industrial demand bars in the status bar (what the city needs) */
 #define DEM_W 100
 #define DEM_X ((TB_W - DEM_W) / 2)            /* in the tool palette, below the last icons (#49) */
-#define DEM_H 52
-static int dem_y(void)                        /* top of the demand display (fb coordinates) */
+/* Below the icons: the demand display, then the seven buttons. The full display is 52 pixels high; when that does not fit
+ * (the classic icons end lower: at 640x480 only 63 pixels are left) a compact one of 30 pixels is used. Nothing is drawn
+ * outside the picture (on a 640x400 chipset screen the classic layout has no room for either). */
+#define DEM_H_FULL 52
+#define DEM_H_SMALL 30
+static int icons_bottom(void)
 {
     int b = 0;
     for (int i = 0; i < NTOOLS; i++) if (tool_y(i) + tool_h(i) > b) b = tool_y(i) + tool_h(i);
-    return BAR_H + b + 14;
+    return BAR_H + b;
 }
-static int btn_y(void) { return dem_y() + DEM_H + 8; }
+static int dem_compact(void) { return icons_bottom() + 14 + DEM_H_FULL + 8 + BTN_H > SCR_H; }
+static int dem_h(void) { return dem_compact() ? DEM_H_SMALL : DEM_H_FULL; }
+static int dem_y(void) { return icons_bottom() + (dem_compact() ? 4 : 14); }      /* top of the demand display (fb coordinates) */
+static int btn_y(void) { return dem_y() + dem_h() + (dem_compact() ? 4 : 8); }
+static int dem_fits(void) { return dem_y() + dem_h() <= SCR_H; }
 static void draw_demand(void)
 {
     static const UBYTE pen[3] = { PEN_V_LGREEN, PEN_V_LBLUE, PEN_V_YELLOW };
+    static const char *const lett[3] = { "R", "C", "I" };
     int v[3] = { demand_r, demand_c, demand_i };
-    int dy = dem_y(), y0 = dy + 22;                                    /* zero line */
-    for (int y = 0; y < DEM_H; y++) memset(fb + (dy + y) * SCR_W + DEM_X, PEN_BAR, DEM_W);
-    for (int x = 0; x < DEM_W - 8; x++) fb[y0 * SCR_W + DEM_X + 4 + x] = PEN_TEXT;      /* the white line: above it demand (+), below it surplus (-) */
+    int small = dem_compact(), dh = dem_h(), dy = dem_y();
+    int y0 = dy + (small ? 15 : 22), hmax = small ? 12 : 18;               /* zero line, bar height for full demand */
+    if (!dem_fits()) return;
+    for (int y = 0; y < dh; y++) memset(fb + (dy + y) * SCR_W + DEM_X, PEN_BAR, DEM_W);
+    for (int x = small ? 9 : 0; x < DEM_W - 8; x++) fb[y0 * SCR_W + DEM_X + 4 + x] = PEN_TEXT;      /* the white line: above it demand (+), below it surplus (-); compact: it starts after the R */
     for (int k = 0; k < 3; k++) {
-        int h = (v[k] > 15 ? 15 : v[k] < -15 ? -15 : v[k]) * 18 / 15;   /* +-18 pixels */
+        int h = (v[k] > 15 ? 15 : v[k] < -15 ? -15 : v[k]) * hmax / 15;
         int x0 = DEM_X + 14 + k * 30;
         if (h > 0) for (int y = 1; y <= h; y++) memset(fb + (y0 - y) * SCR_W + x0, pen[k], 20);
         else for (int y = 1; y <= -h; y++) memset(fb + (y0 + y) * SCR_W + x0, pen[k], 20);
+    }
+    gfx_target(fb, SCR_W);
+    gfx_colors(PEN_TEXT, PEN_BAR);
+    if (small)                                                            /* the letters left of the bars, no + and - */
+        for (int k = 0; k < 3; k++) gfx_print(DEM_X + 4 + k * 30, y0 + 4, lett[k]);
+    else {
+        for (int k = 0; k < 3; k++) gfx_print(DEM_X + 20 + k * 30, dy + 50, lett[k]);
+        gfx_print(DEM_X + 2, dy + 18, "+"); gfx_print(DEM_X + 2, dy + 33, "-");
     }
 }
 
@@ -1161,7 +1288,17 @@ static void draw_demand(void)
  * and redraw only the newly exposed row/column of tiles. Only used while no panel and no overview map covers the
  * view, otherwise the whole view is redrawn (see render_frame). */
 static long scroll_us[4], scroll_n;
-static int dbg_scrollcheck;                         /* test option scrollcheck: after the scroll test, compare the screen with a full redraw */                 /* DEBUG scroll test: E clock time for blit, fb copy, whole picture; steps */
+static int dbg_scrollcheck;
+static void read_planar(struct Screen *sc, UBYTE *dst, int x, int y, int w, int h)   /* test: pens of a chipset screen (w a multiple of 16) */
+{
+    struct RastPort trp;
+    InitRastPort(&trp);
+    trp.BitMap = AllocBitMap(w, 1, GetBitMapAttr(sc->RastPort.BitMap, BMA_DEPTH), 0, NULL);
+    if (!trp.BitMap) return;
+    ReadPixelArray8(&sc->RastPort, x, y, x + w - 1, y + h - 1, dst, &trp);
+    WaitBlit(); FreeBitMap(trp.BitMap);
+}
+static int dbg_scroll_dir = 1;                      /* test option scrollback: the scroll test goes left and up */                         /* test option scrollcheck: after the scroll test, compare the screen with a full redraw */                 /* DEBUG scroll test: E clock time for blit, fb copy, whole picture; steps */
 static ULONG ec_now(void)                             /* E clock ticks (0 without timer.device), for DEBUG timings */
 {
     struct EClockVal ev;
@@ -1385,10 +1522,6 @@ static void render_frame(struct Window *win)
     if (toolbar_dirty && !tb_label_only) demand_dirty = 1;      /* the palette was cleared: draw the demand display again */
     if (demand_dirty) {
         draw_demand();
-        gfx_colors(PEN_TEXT, PEN_BAR);
-        { int dy = dem_y();
-          gfx_print(DEM_X + 20, dy + 50, "R"); gfx_print(DEM_X + 50, dy + 50, "C"); gfx_print(DEM_X + 80, dy + 50, "I");
-          gfx_print(DEM_X + 2, dy + 18, "+"); gfx_print(DEM_X + 2, dy + 33, "-"); }
     }
     { long el = elapsed_us();
       stats.render_us += el;
@@ -1402,7 +1535,7 @@ static void render_frame(struct Window *win)
         first_present = 0;
     } else {
         static UBYTE want[MAX_ROWS][MAX_COLS];               /* cells that go from fb to the screen */
-        int use_atlas = atlas && !(blit_mode == BM_AUTO && auto_phase == 1), cells = 0;
+        int use_atlas = atlas && !(blit_mode == BM_AUTO && auto_phase >= 1), cells = 0;
         struct timeval tv0, tv1;
         gettimeofday(&tv0, NULL);
         for (int row = 0; row < VIEW_ROWS; row++)
@@ -1419,7 +1552,7 @@ static void render_frame(struct Window *win)
             auto_step(cells, (long)(tv1.tv_sec - tv0.tv_sec) * 1000000L + (long)(tv1.tv_usec - tv0.tv_usec));
         }
         if (toolbar_dirty) { blit(rp, 0, BAR_H, TB_W, tb_label_only ? TB_LABEL_H : SCR_H - BAR_H); stats.calls++; }
-        if (demand_dirty) { blit(rp, DEM_X, dem_y(), DEM_W, DEM_H); stats.calls++; }
+        if (demand_dirty && dem_fits()) { blit(rp, DEM_X, dem_y(), DEM_W, dem_h()); stats.calls++; }
         if (status_dirty) { blit(rp, 0, 0, SCR_W, BAR_H); stats.calls++; }
     }
     stats.present_us += elapsed_us();
@@ -1435,7 +1568,8 @@ static void render_frame(struct Window *win)
         /* present: time to send the changes to the screen (bus); bare: blitted cells that show only their tile, the part a tile
          * set kept in the graphics card's memory could copy on the card instead (pixels: times bytes per pixel on deep screens) */
         sprintf(b, "perf: blit=%s merge=%d: present %ld us/frame, %ld blits/frame (%ld atlas), %ld bare tiles/frame (%ld of %ld pixels)",
-                blit_mode == BM_AUTO ? (auto_phase ? "auto(wpa)" : "auto(atlas)") : blit_name[blit_mode], merge_waste, stats.present_us / stats.frames, stats.calls / stats.frames,
+                blit_mode == BM_AUTO ? (auto_nkinds ? auto_name(auto_kind[auto_phase]) : "auto") :
+                planar && blit_mode == BM_WPA ? (own_c2p ? (c2p_wide ? "c2p32" : "c2p16") : "wcp") : blit_name[blit_mode], merge_waste, stats.present_us / stats.frames, stats.calls / stats.frames,
                 stats.atlas / stats.frames, stats.bare / stats.frames, stats.bare * 256 / stats.frames, stats.bytes / stats.frames);
         logmsg(b);
         {   /* main loop: passes and frames per second, and how often it went on without waiting for the vertical blank */
@@ -2056,11 +2190,13 @@ static int  blit_arg(const char *v)      /* BLIT= tooltype / blit= argument: how
     if (!strcasecmp(v, "p96")) return BM_P96;
     if (!strcasecmp(v, "chunky")) return BM_CHUNKY;
     if (!strcasecmp(v, "atlas")) return BM_ATLAS;
+    if (!strcasecmp(v, "wcp")) { own_c2p = 0; return BM_WPA; }      /* chipset: WriteChunkyPixels only (as up to 0.8.20) */
     return BM_AUTO;
 }
 
 static void read_tooltypes(int argc, char **argv)
 {
+    c2p_wide = 0;                                            /* chipset screens: 16 pixel c2p; BLIT=auto also tries 32 on a 68040/060 (see auto_kinds) */
     IconBase = OpenLibrary((CONST_STRPTR)"icon.library", 37);
     if (IconBase) {
         struct DiskObject *dobj = GetDiskObject((CONST_STRPTR)"PROGDIR:Micropolis");
@@ -2074,6 +2210,8 @@ static void read_tooltypes(int argc, char **argv)
                 if ((v = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"MODE")) && !strcasecmp((char *)v, "ASK")) ask_mode_flag = 1;
                 if ((v = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"BLIT"))) blit_mode = blit_arg((char *)v);
                 if ((v = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"MERGE"))) merge_waste = atoi((char *)v);
+                if ((v = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"C2P"))) { c2p_wide = atoi((char *)v) == 32; c2p_forced = 1; }
+                if ((v = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"DEPTH"))) force_depth = atoi((char *)v);
             }
             FreeDiskObject(dobj);
         }
@@ -2086,6 +2224,7 @@ static void read_tooltypes(int argc, char **argv)
         else if (!strncasecmp(argv[i], "lang=", 5)) strncpy(arg_lang, argv[i] + 5, sizeof arg_lang - 1);
         else if (!strncasecmp(argv[i], "blit=", 5)) blit_mode = blit_arg(argv[i] + 5);
         else if (!strncasecmp(argv[i], "merge=", 6)) merge_waste = atoi(argv[i] + 6);
+        else if (!strncasecmp(argv[i], "c2p=", 4)) { c2p_wide = atoi(argv[i] + 4) == 32; c2p_forced = 1; }
     }
 }
 
@@ -2332,6 +2471,7 @@ static int real_main(int argc, char **argv)
             if (tries[k].depth_alt) { if (depth == 24) d = 32; else if (depth == 32) d = 24; else continue; }
             if (k) { char b[100]; sprintf(b, "OpenScreen failed: try %d (own size %d, depth %d, pens %d)", k, tries[k].own_size, d, tries[k].pens); logmsg(b); }
             scr = OpenScreenTags(NULL, SA_DisplayID, id, SA_Depth, d, SA_Title, (ULONG)"Micropolis", SA_ShowTitle, TRUE, SA_Draggable, TRUE,
+                                 SA_Interleaved, planar ? TRUE : FALSE,   /* chipset: all planes of a row next to each other, so a scroll blit moves them together (no colour mix while scrolling) */
                                  SA_ErrorCode, (ULONG)&err,
                                  tries[k].own_size ? TAG_IGNORE : SA_Width, scr_w, tries[k].own_size ? TAG_IGNORE : SA_Height, scr_h,
                                  tries[k].pens ? pen_tag : TAG_IGNORE, (ULONG)pens_p, TAG_DONE);
@@ -2342,6 +2482,7 @@ static int real_main(int argc, char **argv)
     if (!scr) { fail(T("Cannot open the screen (mode 0x%08lx, %d bit)."), (unsigned long)id, depth); goto out; }
     g_scr = scr;
     logmsg("screen open");
+    if (planar) logmsg((GetBitMapAttr(scr->RastPort.BitMap, BMA_FLAGS) & BMF_INTERLEAVED) ? "bitmap: interleaved" : "bitmap: not interleaved");
     {   struct DrawInfo *dri = GetScreenDrawInfo(scr);                 /* which pens will the menus use? (they are inverted when highlighted) */
         if (dri) {
             char b[160]; int n = dri->dri_NumPens < 12 ? dri->dri_NumPens : 12;
@@ -2400,8 +2541,14 @@ static int real_main(int argc, char **argv)
         if (blit_mode == BM_P96 && (!P96Base || true_color)) { logmsg(P96Base ? "blit=p96: only on 8 bit screens" : "blit=p96: no Picasso96API.library"); blit_mode = BM_WPA; }
         if (blit_mode == BM_CHUNKY && true_color) { logmsg("blit=chunky: only on 8 bit screens"); blit_mode = BM_WPA; }
         if ((blit_mode == BM_ATLAS || blit_mode == BM_AUTO) && !atlas_make(scr)) blit_mode = BM_WPA;
-    } else blit_mode = BM_WPA;                                    /* chipset: WriteChunkyPixels, nothing to choose */
-    { char b[80]; sprintf(b, "blit: %s, merge %d", planar ? "chipset" : blit_name[blit_mode], merge_waste); logmsg(b); }
+    } else {                                                      /* chipset: WriteChunkyPixels, or the blitter from a tile atlas in chip RAM */
+        if (blit_mode != BM_ATLAS && blit_mode != BM_AUTO) blit_mode = BM_WPA;
+        if (blit_mode == BM_ATLAS && !atlas_make(scr)) blit_mode = BM_WPA;
+        else if (blit_mode == BM_AUTO && !atlas_make(scr)) auto_phase = 1;   /* no chip RAM for the atlas: still the other ways */
+        c2p_wide_default = c2p_wide;
+    }
+    { char b[80]; sprintf(b, "blit: %s%s, merge %d%s", planar ? "chipset " : "", blit_name[blit_mode], merge_waste,
+                          !planar ? "" : !own_c2p ? ", WriteChunkyPixels" : c2p_wide ? ", c2p 32 pixels" : ", c2p 16 pixels"); logmsg(b); }
     sound_init();
     if (pref_sndout) sound_set_output(pref_sndout);               /* AHI from the preferences (falls back to the system sound when the unit cannot be opened) */
     if (GadToolsBase) {
@@ -2420,7 +2567,8 @@ static int real_main(int argc, char **argv)
         const char *a = argv[di];
         if (!strncmp(a, "scroll=", 7)) { dbg_scroll = atoi(a + 7); setSpeed(0); }   /* debug: scroll test */
         if (!strcmp(a, "vblwait")) dbg_vbl_always = 1;
-        if (!strcmp(a, "scrollcheck")) dbg_scrollcheck = 1;            /* debug: see dbg_scrollcheck */                 /* debug: wait for the vertical blank after every pass, as up to 0.8.19 */
+        if (!strcmp(a, "scrollcheck")) dbg_scrollcheck = 1;
+        if (!strcmp(a, "scrollback")) dbg_scroll_dir = -1;            /* debug: see dbg_scrollcheck */                 /* debug: wait for the vertical blank after every pass, as up to 0.8.19 */
         if (!strncmp(a, "jump=", 5)) { int jx = 0, jy = 0; sscanf(a + 5, "%d,%d", &jx, &jy); view_x = jx; view_y = jy; clamp_view(); setSpeed(0); }
         if (!strncmp(a, "sound=", 6)) sound_play(a + 6);               /* debug: play a sound at start */
         if (!strncmp(a, "scen=", 5)) { int n = atoi(a + 5); LoadScenario((short)n); recenter(); notice_show(n); }   /* debug: start a scenario */
@@ -2561,6 +2709,7 @@ static int real_main(int argc, char **argv)
                         if (qual & IEQUALIFIER_REPEAT) { if (code == key_held) key_last = tn; continue; }   /* the system's key repeat: the main loop scrolls */
                         view_x += kdx; view_y += kdy; clamp_view();
                         key_held = code; key_dx = kdx; key_dy = kdy; key_t0 = key_last = tn; key_n = 0;
+                        dirty = 1;                              /* draw the moved map now: the continue skips the dirty = 1 at the end of the loop */
                         continue;
                     }
                 }
@@ -2698,7 +2847,7 @@ static int real_main(int argc, char **argv)
         if (dbg_scroll > 0 && (frame & 3) == 0) {
             static struct timeval ts; static int steps;
             if (!steps) gettimeofday(&ts, NULL);
-            steps++; view_x++; if (dbg_scroll & 1) view_y++; dbg_scroll--; clamp_view(); dirty = 1;
+            steps++; view_x += dbg_scroll_dir; if (dbg_scroll & 1) view_y += dbg_scroll_dir; dbg_scroll--; clamp_view(); dirty = 1;
             if (!dbg_scroll) {                                  /* debug: how long did the scroll test take? */
                 struct timeval te; char b[200]; gettimeofday(&te, NULL);
                 sprintf(b, "scroll test: %d steps in %ld ms (%d loops); per step: picture %ld us, of that blit on the card %ld us, frame buffer copy %ld us", steps, (long)((te.tv_sec - ts.tv_sec) * 1000 + (te.tv_usec - ts.tv_usec) / 1000), frame,
@@ -2736,7 +2885,11 @@ static int real_main(int argc, char **argv)
                     }
                 }
                 tile_acc += TILE_HZ;
-                if (tile_acc >= 40) { tile_acc -= 40; tiles_due = 1; }      /* the animated tiles step on their own clock */
+                if (tile_acc >= 40) {                                       /* the animated tiles step on their own clock */
+                    unsigned long now_ms = (unsigned long)t0.tv_sec * 1000UL + (unsigned long)(t0.tv_usec / 1000);
+                    tile_acc -= 40;
+                    if (now_ms - tile_last_ms >= (unsigned long)(frame_us / 500)) { tiles_due = 1; tile_last_ms = now_ms; }   /* gap >= 2 x picture time */
+                }
                 obj_acc += OBJ_HZ;
                 if (obj_acc >= 40) {
                     obj_acc -= 40;
@@ -2765,7 +2918,11 @@ static int real_main(int argc, char **argv)
             static int first = 1; if (first) { logmsg("first frame"); first = 0; }
             if (!TilesAnimated) { if (DoAnimation) animateTiles(); TilesAnimated = 1; }
             {   long n0 = scroll_n; ULONG t0 = ec_now();
+                struct timeval fa, fb;
+                gettimeofday(&fa, NULL);
                 render_frame(win);
+                gettimeofday(&fb, NULL);
+                frame_us = (long)(fb.tv_sec - fa.tv_sec) * 1000000L + (long)(fb.tv_usec - fa.tv_usec);
                 if (scroll_n != n0) scroll_us[2] += ec_us(t0); }      /* DEBUG scroll test: the whole picture of a scroll step */
             dirty = 0;
         }
@@ -2788,22 +2945,61 @@ static int real_main(int argc, char **argv)
         }
         if (dbg_quit_loops && title_tick > dbg_quit_loops) running = 0;
         if (dbg_load_loops && title_tick > dbg_load_loops) { dbg_load_loops = 0; logmsg_t("test: load"); load_city_file(dbg_load_path); }
-        if (dbg_scrollcheck == 2 && CyberGfxBase) {                       /* test: is the scrolled picture the same as a full redraw? */
+        if (dbg_scrollcheck == 2 && (CyberGfxBase || planar)) {                       /* test: is the scrolled picture the same as a full redraw? */
             int w = VIEW_COLS * 16, h = VIEW_ROWS * 16; long diff = 0, i;
-            UBYTE *a = AllocVec(w * h, MEMF_ANY), *b2 = AllocVec(w * h, MEMF_ANY);
+            UBYTE *a = AllocVec(w * h, MEMF_ANY | MEMF_CLEAR), *b2 = AllocVec(w * h, MEMF_ANY | MEMF_CLEAR);
             dbg_scrollcheck = 0;
             if (a && b2) {
                 char b[120];
+                struct Screen *sc = win->WScreen;
+                ULONG ra, rb;
+                int sx0 = win->LeftEdge + TB_W, sy0 = win->TopEdge + BAR_H;     /* read from the screen's own rast port: the window's gives nothing */
+                struct RenderInfo ria, rib;
+                ria.Memory = a; rib.Memory = b2; ria.BytesPerRow = rib.BytesPerRow = (WORD)w; ria.pad = rib.pad = 0; ria.RGBFormat = rib.RGBFormat = RGBFB_CLUT;
                 WaitBlit();
-                ReadPixelArray(a, 0, 0, w, win->RPort, TB_W, BAR_H, w, h, RECTFMT_LUT8);
+                if (planar) read_planar(sc, a, sx0, sy0, w, h);
+                else if (P96Base) p96ReadPixelArray(&ria, 0, 0, &sc->RastPort, sx0, sy0, w, h);   /* Picasso96: reads the card's memory; cgx ReadPixelArray gave only zeros here */
+                else ReadPixelArray(a, 0, 0, w, &sc->RastPort, sx0, sy0, w, h, RECTFMT_LUT8);
+                if (planar) {                                              /* chipset: does the screen show what the frame buffer holds? (checks c2p.h) */
+                    long bad = 0;
+                    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                        UBYTE want = fb[(BAR_H + y) * SCR_W + TB_W + x];
+                        if (planar16) want = lut16[want];
+                        bad += a[(long)y * w + x] != want;
+                    }
+                    sprintf(b, "scroll check: chipset screen against the frame buffer: %ld of %ld pixels differ", bad, (long)w * h); logmsg(b);
+                }
                 full_redraw = 1; render_frame(win); WaitBlit();
-                ReadPixelArray(b2, 0, 0, w, win->RPort, TB_W, BAR_H, w, h, RECTFMT_LUT8);
+                if (planar) read_planar(sc, b2, sx0, sy0, w, h);
+                else if (P96Base) p96ReadPixelArray(&rib, 0, 0, &sc->RastPort, sx0, sy0, w, h);
+                else ReadPixelArray(b2, 0, 0, w, &sc->RastPort, sx0, sy0, w, h, RECTFMT_LUT8);
+                ra = rb = 0; for (i = 0; i < (long)w * h; i++) { ra += a[i] != 0; rb += b2[i] != 0; }   /* a picture of only pen 0 means nothing was read */
+                sprintf(b, "scroll check: %lu and %lu of %ld pixels are not pen 0 (%s)", (unsigned long)ra, (unsigned long)rb, (long)w * h, planar ? "ReadPixelArray8" : P96Base ? "p96ReadPixelArray" : "ReadPixelArray"); logmsg(b);
                 {   int x0 = w, y0 = h, x1 = -1, y1 = -1;
                     for (i = 0; i < (long)w * h; i++) if (a[i] != b2[i]) {
                         int x = (int)(i % w), y = (int)(i / w);
                         diff++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
                     sprintf(b, "scroll check: %ld of %ld pixels differ from a full redraw (view x %d..%d, y %d..%d)", diff, (long)w * h, x0, x1, y0, y1); }
                 logmsg(b);
+                {   /* which cells, and both pictures as raw files (8 bit pens, width w) for a look on another machine */
+                    int shown_cells = 0;
+                    for (int r = 0; r < VIEW_ROWS && shown_cells < 40; r++)
+                        for (int c = 0; c < VIEW_COLS && shown_cells < 40; c++) {
+                            int n = 0, spr = 0;
+                            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { long k = (long)(r * 16 + y) * w + c * 16 + x; n += a[k] != b2[k]; }
+                            if (!n) continue;
+                            for (int i2 = 0; i2 < n_prev_spr; i2++) {
+                                struct rect *q = &prev_spr[i2];
+                                int cx0 = TB_W + c * 16, cy0 = BAR_H + r * 16;
+                                if (q->x1 >= cx0 && q->x0 < cx0 + 16 && q->y1 >= cy0 && q->y0 < cy0 + 16) spr = 1;
+                            }
+                            sprintf(b, "scroll check: cell %d,%d (map %d,%d): %d pixels, tile %d%s", c, r, view_x + c, view_y + r, n, shown[r][c], spr ? ", under a sprite" : "");
+                            logmsg(b); shown_cells++;
+                        }
+                    {   BPTR f = Open((CONST_STRPTR)"PROGDIR:scroll_a.raw", MODE_NEWFILE); if (f) { Write(f, a, w * h); Close(f); }
+                        f = Open((CONST_STRPTR)"PROGDIR:scroll_b.raw", MODE_NEWFILE); if (f) { Write(f, b2, w * h); Close(f); }
+                        sprintf(b, "scroll check: wrote scroll_a.raw (scrolled) and scroll_b.raw (full redraw), %dx%d", w, h); logmsg(b); }
+                }
             }
             if (a) FreeVec(a);
             if (b2) FreeVec(b2);

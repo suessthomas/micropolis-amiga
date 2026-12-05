@@ -122,11 +122,18 @@
 @node ANIMATION "Animation"
 @toc MAIN
 
-  Optionen/Animation Stadt schaltet die Bewegung in der Stadt selbst (Autos
-  auf den Straßen, Rauch, ...). Optionen/Animation Welt schaltet die Brandung
-  an den Küsten (Wellen, die anrollen und zurückfließen) und die Windböen
-  über den Wäldern. Beide sind getrennt, damit ein langsamer Rechner auf die
-  zweite verzichten kann.
+  Optionen/Animation Stadt schaltet die animierten Kacheln der Stadt: den
+  Verkehr auf den Straßen, Rauch, Wasser, Feuer und Explosionen. Die Autos
+  gehören zu den Straßenkacheln und sind keine eigenen Fahrzeuge: Ist die
+  Animation aus, ändert eine Straße ihr Bild nur, wenn die Simulation dort mehr
+  oder weniger Verkehr feststellt, der Verkehr scheint dann zu kriechen. Züge,
+  Flugzeuge, Schiffe und der Hubschrauber fahren weiter, wie im Originalspiel,
+  weil sie zur Simulation gehören (Zug- und Flugzeugunglücke, die
+  Verkehrsmeldungen des Hubschraubers).
+
+  Optionen/Animation Welt schaltet die Brandung an den Küsten (Wellen, die
+  anrollen und zurückfließen) und die Windböen über den Wäldern. Beide sind
+  getrennt, damit ein langsamer Rechner auf die zweite verzichten kann.
 @endnode
 
 @node DEMAND "Die R-C-I-Balken"
@@ -158,7 +165,17 @@
 
   Die Einstellungen stehen in ENVARC:Micropolis.prefs. ToolTypes des Icons:
   SIZE=800x600 (feste Größe, keine Frage), CITY=<Datei> (öffnet sie direkt,
-  ohne Startmenü), LANGUAGE=deutsch (oder english, polski; auf der Kommandozeile lang=deutsch).
+  ohne Startmenü), LANGUAGE=deutsch (oder english, polski; auf der Kommandozeile lang=deutsch),
+  DEPTH=4 oder DEPTH=8 (Chipsatz-Bildschirm mit 16 oder 256 Farben), DEBUG
+  (schreibt micropolis.log für Fehlerberichte). BLIT=atlas, wpa oder wcp und
+  C2P=16 oder 32 wählen die Zeichenmethode von Hand; normalerweise misst das
+  Spiel die Methoden in den ersten Minuten und behält die schnellste.
+
+  Für ein schnelleres Bild: Unter Picasso96 AsyncBlits einschalten (in
+  P96Prefs, oder ENVARC:Picasso96/AsyncBlits = Yes), auf einer ZZ9000 etwa
+  15-20 % schneller. Einen 8-Bit-Bildschirmmodus wählen: Auf einer Indivision
+  ECS V4 braucht ein 16-Bit-Modus fast doppelt so lange. Auf einem langsamen
+  Rechner spart Optionen/Animation Stadt aus am meisten Arbeit.
 @endnode
 
 @node CHEATS "Cheat-Wörter"

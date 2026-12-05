@@ -1,0 +1,50 @@
+; $VER: C2PBench.script 1.0 (01.12.2026)
+; Runs C2PBench in all variants and writes everything into one file, together with what the results depend on (CPU,
+; Kickstart, graphics.library, memory). Send that file back.
+;
+; Start from a Shell in the Micropolis drawer:
+;     Execute Tools/C2PBench.script
+; The results go to RAM:C2PBench.txt (and are shown at the end). Every run opens a 640x512 chipset screen for a few
+; seconds, on the Amiga's own video output (not on the graphics card). On OCS/ECS the 8 plane runs report that the screen
+; cannot be opened; that is expected.
+.key OUT/K
+.bra {
+.ket }
+FailAt 21
+Set out "{OUT$RAM:C2PBench.txt}"
+Set b "Tools/C2PBench"
+If NOT EXISTS "$b"
+  Set b "C2PBench"
+EndIf
+
+Echo "C2PBench results" >"$out"
+Date >>"$out"
+Echo "" >>"$out"
+Echo "--- system" >>"$out"
+Version >>"$out"
+Version exec.library full >>"$out"
+Version graphics.library full >>"$out"
+Version intuition.library full >>"$out"
+If EXISTS C:CPU
+  C:CPU >>"$out"
+EndIf
+Avail >>"$out"
+
+Echo "" >>"$out"
+Echo "--- 4 planes (16 colours), interleaved (as the game)" >>"$out"
+"$b" 4 1 >>"$out"
+Echo "" >>"$out"
+Echo "--- 4 planes (16 colours), not interleaved" >>"$out"
+"$b" 4 0 >>"$out"
+Echo "" >>"$out"
+Echo "--- 8 planes (256 colours, AGA only), interleaved (as the game)" >>"$out"
+"$b" 8 1 >>"$out"
+Echo "" >>"$out"
+Echo "--- 8 planes (256 colours, AGA only), not interleaved" >>"$out"
+"$b" 8 0 >>"$out"
+Echo "" >>"$out"
+Echo "--- done" >>"$out"
+
+Type "$out"
+Echo ""
+Echo "Results written to $out"

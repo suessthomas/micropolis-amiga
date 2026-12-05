@@ -13,9 +13,9 @@ UP       = upstream
 CORE_SRC = $(wildcard src/core/*.c)
 CORE_OBJ = $(patsubst src/%.c,out/obj/%.o,$(CORE_SRC))
 
-all: out/micropolis out/headless out/rtgtest out/listmodes out/tonetest out/ahitest data catalogs
+all: out/micropolis out/headless out/rtgtest out/listmodes out/tonetest out/ahitest out/c2pbench data catalogs
 	mkdir -p $(DEST)
-	cp out/micropolis out/headless out/rtgtest out/listmodes out/tonetest out/ahitest $(DEST)/
+	cp out/micropolis out/headless out/rtgtest out/listmodes out/tonetest out/ahitest out/c2pbench $(DEST)/
 	# icons like in the release (the drawer icon lives next to the drawer)
 	cp out/icons/Micropolis.info $(DEST)/micropolis.info
 	cp out/icons/Micropolis-drawer.info $(DEST)/../Micropolis.info
@@ -46,6 +46,10 @@ out/tonetest: src/amiga/tonetest.c
 	$(CC) $(AMIFLAGS) -o $@ $<
 
 out/ahitest: src/amiga/ahitest.c
+	@mkdir -p out
+	$(CC) $(AMIFLAGS) -o $@ $<
+
+out/c2pbench: tools/bench/c2pbench.c src/amiga/c2p.h      # chipset drawing costs, see docs/en/chipset.md
 	@mkdir -p out
 	$(CC) $(AMIFLAGS) -o $@ $<
 

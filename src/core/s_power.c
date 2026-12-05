@@ -192,19 +192,8 @@ short TestForCond(short TFDir)
 /* Amiga port: the same flood fill as the original below, step by step in the same order with the same results, but
  * without the function calls per neighbour (MoveMapSim + TestForCond moved the global SMapX/SMapY back and forth for every
  * test). On a 68030 the original took about 0.6 s for a big city, and the picture stood still meanwhile. */
-static unsigned char pw_state[WORLD_X * WORLD_Y];	/* per field: 0 = does not conduct, 1 = conducts, no power yet, 2 = has power */
-
-static void pw_bits(void)			/* PowerMap from pw_state: the same bits SETPOWERBIT set for every field reached */
-{
-  register int x, y;
-  for (x = 0; x < WORLD_X; x++) {
-    register unsigned char *c = pw_state + x * WORLD_Y;
-    register int bit = 1 << (x & 15);
-    for (y = 0; y < WORLD_Y; y++)
-      if (c[y] == 2)
-	PowerMap[POWERWORD(x, y)] |= bit;
-  }
-}
+#define PW_H (WORLD_Y + 2)			/* the state map has a border of non-conducting fields all round */
+static unsigned char pw_state[(WORLD_X + 2) * PW_H];	/* per field: 0 = does not conduct, 1 = conducts, no power yet, 2 = has power */
 
 DoPowerScan()
 {
@@ -217,45 +206,48 @@ DoPowerScan()
 
   for (i = 0; i < PWRMAPSIZE; i++)
     PowerMap[i] = 0;	/* ClearPowerMem */
+  memset(st, 0, sizeof pw_state);
   if (cond_ok) {				/* conducting fields; when CChr9 is a power plant TestForCond is never true */
-    register short *map = Map[0];		/* the map is one block, column by column: field (x, y) is map[x * WORLD_Y + y] */
-    for (i = 0; i < WORLD_X * WORLD_Y; i++)
-      st[i] = (map[i] & CONDBIT) ? 1 : 0;
-  } else
-    memset(st, 0, sizeof pw_state);
+    for (x = 0; x < WORLD_X; x++) {
+      register short *col = Map[x];
+      register unsigned char *c = st + (x + 1) * PW_H + 1;
+      for (y = 0; y < WORLD_Y; y++)
+	c[y] = (col[y] & CONDBIT) ? 1 : 0;
+    }
+  }
 
   MaxPower = maxp = (CoalPop * 700L) + (NuclearPop * 2000L); /* post release */
   NumPower = 0;
 
-  x = SMapX; y = SMapY; at = x * WORLD_Y + y;
+  x = SMapX; y = SMapY; at = (x + 1) * PW_H + y + 1;
   while (PowerStackNum)	{
     if (PowerStackNum > 0) {		/* PullPowerStack */
       x = PowerStackX[PowerStackNum];
       y = PowerStackY[PowerStackNum];
       PowerStackNum--;
-      at = x * WORLD_Y + y;
+      at = (x + 1) * PW_H + y + 1;
     }
     ADir = 4;
     do {
       if (++num > maxp) {
 	NumPower = num;
-	pw_bits();
 	SMapX = x; SMapY = y;
 	SendMes(40);
 	return;
       }
-      switch (ADir) {			/* MoveMapSim(ADir): a direction that TestForCond found open */
-      case 0: if (y > 0) { y--; at--; } else if (y < 0) y = 0; break;
-      case 1: if (x < WORLD_X - 1) { x++; at += WORLD_Y; } else if (x > WORLD_X - 1) x = WORLD_X - 1; break;
-      case 2: if (y < WORLD_Y - 1) { y++; at++; } else if (y > WORLD_Y - 1) y = WORLD_Y - 1; break;
-      case 3: if (x > 0) { x--; at -= WORLD_Y; } else if (x < 0) x = 0; break;
+      switch (ADir) {			/* MoveMapSim(ADir): TestForCond found that field open, so it is on the map */
+      case 0: y--; at--; break;
+      case 1: x++; at += PW_H; break;
+      case 2: y++; at++; break;
+      case 3: x--; at -= PW_H; break;
       }
-      st[at] = 2;			/* SETPOWERBIT */
-      ConNum = 0;			/* TestForCond(Dir) for Dir 0..3 until two are open: conducting and no power yet */
-      if (y > 0 && st[at - 1] == 1) { ConNum++; ADir = 0; }
-      if (x < WORLD_X - 1 && st[at + WORLD_Y] == 1) { ConNum++; ADir = 1; }
-      if (ConNum < 2 && y < WORLD_Y - 1 && st[at + 1] == 1) { ConNum++; ADir = 2; }
-      if (ConNum < 2 && x > 0 && st[at - WORLD_Y] == 1) { ConNum++; ADir = 3; }
+      st[at] = 2;
+      SETPOWERBIT(x, y);
+      ConNum = 0;			/* TestForCond(Dir) for Dir 0..3 until two are open: conducting and no power yet; */
+      if (st[at - 1] == 1) { ConNum++; ADir = 0; }	/* off the map is the border, never 1 */
+      if (st[at + PW_H] == 1) { ConNum++; ADir = 1; }
+      if (ConNum < 2 && st[at + 1] == 1) { ConNum++; ADir = 2; }
+      if (ConNum < 2 && st[at - PW_H] == 1) { ConNum++; ADir = 3; }
       if (ConNum > 1) {			/* PushPowerStack */
 	if (PowerStackNum < (PWRSTKSIZE - 2)) {
 	  PowerStackNum++;
@@ -266,7 +258,6 @@ DoPowerScan()
     } while (ConNum);
   }
   NumPower = num;
-  pw_bits();
   SMapX = x; SMapY = y;
 }
 #else

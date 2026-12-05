@@ -115,10 +115,17 @@
 @node ANIMATION "Animacja"
 @toc MAIN
 
-  Opcje/Animacja miasta wlacza ruch w samym miescie (samochody na drogach,
-  dym, ...). Opcje/Animacja swiata wlacza przyboj wzdluz wybrzezy (fale, ktore
-  nadchodza i cofaja sie) oraz podmuchy wiatru nad lasami. Sa oddzielne, aby
-  wolny komputer mogl zrezygnowac z drugiej.
+  Opcje/Animacja miasta wlacza animowane kafelki miasta: ruch na drogach, dym,
+  wode, ogien i wybuchy. Samochody sa czescia kafelkow drog, a nie osobnymi
+  pojazdami: gdy animacja jest wylaczona, droga zmienia obraz tylko wtedy, gdy
+  symulacja stwierdzi tam wiekszy lub mniejszy ruch, wiec ruch wydaje sie
+  pelzac. Pociagi, samoloty, statki i helikopter jezdza dalej, jak w
+  oryginalnej grze, poniewaz naleza do symulacji (katastrofy pociagow i
+  samolotow, meldunki helikoptera o ruchu).
+
+  Opcje/Animacja swiata wlacza przyboj wzdluz wybrzezy (fale, ktore nadchodza
+  i cofaja sie) oraz podmuchy wiatru nad lasami. Sa oddzielne, aby wolny
+  komputer mogl zrezygnowac z drugiej.
 @endnode
 
 @node DEMAND "Paski R C I"
@@ -150,7 +157,17 @@
   Ustawienia sa w ENVARC:Micropolis.prefs. ToolTypes ikony:
   SIZE=800x600 (staly rozmiar, bez pytania), CITY=<plik> (otwiera go od razu,
   bez menu startowego),
-  LANGUAGE=polski (albo english, deutsch; w wierszu polecen lang=polski).
+  LANGUAGE=polski (albo english, deutsch; w wierszu polecen lang=polski),
+  DEPTH=4 lub DEPTH=8 (ekran ukladu Amigi z 16 lub 256 kolorami), DEBUG
+  (zapisuje micropolis.log do zgloszen bledow). BLIT=atlas, wpa lub wcp oraz
+  C2P=16 lub 32 wybieraja metode rysowania recznie; normalnie gra mierzy
+  metody przez pierwsze minuty i zostawia najszybsza.
+
+  Szybszy obraz: w Picasso96 wlaczyc AsyncBlits (w P96Prefs albo
+  ENVARC:Picasso96/AsyncBlits = Yes), na ZZ9000 okolo 15-20 % szybciej.
+  Wybrac tryb ekranu 8-bitowy: na Indivision ECS V4 tryb 16-bitowy trwa
+  prawie dwa razy dluzej. Na wolnym komputerze wylaczenie Opcje/Animacja
+  miasta oszczedza najwiecej pracy.
 @endnode
 
 @node CHEATS "Slowa-cheaty"

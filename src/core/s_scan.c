@@ -126,6 +126,22 @@ static int pvalue(int loc)			/* GetPValue() */
   if (loc <= LASTPOWERPLANT) return (100);
   return (0);
 }
+
+/* PTLScan per tile (loc = map & LOMASK): bit 9 terrain (water, trees: counts for the terrain map, nothing else),
+ * bit 8 land value (a road or more), bits 0-7 GetPValue(); 0 for an empty field */
+#define PT_TERRAIN 0x200
+#define PT_LV 0x100
+static unsigned short pt_tab[LOMASK + 1];
+static void pt_init(void)
+{
+  static int done;
+  int loc;
+  if (done) return;
+  done = 1;
+  for (loc = 1; loc <= LOMASK; loc++)
+    if (loc < RUBBLE) pt_tab[loc] = PT_TERRAIN;
+    else pt_tab[loc] = pvalue(loc) | (loc >= ROADBASE ? PT_LV : 0);
+}
 #endif
 
 /* comefrom: Simulate SpecialInit */
@@ -281,6 +297,8 @@ PTLScan(void)   	/* Does pollution, terrain, land value   */
   register int x, y, z, dis;
   int Plevel, LVflag, loc, pnum, LVnum, pmax, k;
 
+  pt_init();
+
   {
     register Byte *q = Qtem[0];
     for (k = 0; k < QWX * QWY; k++)
@@ -298,18 +316,14 @@ PTLScan(void)   	/* Does pollution, terrain, land value   */
       int My, zy = y << 1;
       Plevel = 0;
       LVflag = 0;
-      for (col = m0; col; col = (col == m0) ? m1 : 0)	/* Mx = zx, zx + 1 */
-	for (My = zy; My <= zy + 1; My++) {
-	  if (loc = (col[My] & LOMASK)) {
-	    if (loc < RUBBLE) {
-	      qt[y >>1] += 15;	/* inc terrainMem */
-	      continue;
-	    }
-	    Plevel += pvalue(loc);
-	    if (loc >= ROADBASE)
-	      LVflag++;
-	  }
-	}
+      {					/* the 4 map fields of this half-size field, without branches (table: 0x200 terrain, */
+	register int e0 = pt_tab[m0[zy] & LOMASK], e1 = pt_tab[m0[zy + 1] & LOMASK];	/* 0x100 land value, */
+	register int e2 = pt_tab[m1[zy] & LOMASK], e3 = pt_tab[m1[zy + 1] & LOMASK];	/* 0..255 pollution) */
+	register int terr = (e0 >> 9) + (e1 >> 9) + (e2 >> 9) + (e3 >> 9);	/* terrain entries have no pollution and no LV */
+	Plevel = (e0 & 0xff) + (e1 & 0xff) + (e2 & 0xff) + (e3 & 0xff);
+	LVflag = ((e0 >> 8) & 1) + ((e1 >> 8) & 1) + ((e2 >> 8) & 1) + ((e3 >> 8) & 1);
+	if (terr) qt[y >>1] += 15 * terr;	/* inc terrainMem once per terrain field (a byte: the same as adding 15 each time) */
+      }
       if (Plevel > 255)
 	Plevel = 255;
       tc[y] = Plevel;
@@ -578,7 +592,10 @@ SmoothTerrain(void)
 	if (x < (QWX - 1)) z += Qtem[x + 1][y];
 	if (y > 0) z += Qtem[x][y - 1];
 	if (y < (QWY - 1)) z += Qtem[x][y + 1];
-	TerrainMem[x][y] = (unsigned char)((z >>2) + Qtem[x][y]) >>1;
+	TerrainMem[x][y] = (unsigned char)(((z >>2) + Qtem[x][y]) >>1);	/* Amiga port: the cast came before the halving, so
+								   a sum of 256 or more wrapped round (9 green tiles in every block:
+								   135 + 135 = 270 -> 14 -> 7 instead of 135), and much greenery
+								   lowered the land value. Found by Jeff Quast ("park overflow") */
       }
   }
 }

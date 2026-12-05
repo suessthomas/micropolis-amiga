@@ -14,7 +14,7 @@ C code; Tcl/Tk and X11 were replaced by an Amiga user interface.
 |---|---|
 | **OS** | AmigaOS 3.x (developed and tested on 3.2 only). Kickstart 3.2 recommended |
 | **CPU** | 68020 or better (tested on an emulated 68040; a 68030/50 MHz is the performance target) |
-| **RAM** | 2 MB Chip + 2 MB Fast or more (the program itself takes about 1.5 MB) |
+| **RAM** | 1 MB Chip + 2 MB Fast or more (the program itself takes about 1.5 MB, mostly fast RAM; checked with 1 MB chip RAM on an emulated ECS machine with a chipset screen) |
 | **Graphics** | RTG card with Picasso96 or CyberGraphX (`cybergraphics.library` 40+) and a screen mode between 640x480 and 800x600 (4:3 / 5:4 shape; 8, 15, 16, 24 or 32 bit; 8 bit is used when available). **Or the Amiga chipset** (Kickstart 3.1, no card needed): AGA with 256 colours, OCS/ECS with 16 colours, in a hires interlaced mode of at least 640x400 (PAL 640x512, NTSC 640x400) |
 | **System files** | `mathieeedoubbas.library`, `mathieeedoubtrans.library` (in `LIBS:` of any Workbench), `gadtools.library`, `asl.library` |
 | **Sound** | via the system `sound.datatype` (datatypes.library, OS 3.0+): the original sound effects as 8SVX samples; they are loaded when first played. AHI is supported (tested with AHI 4.18). |
@@ -49,6 +49,14 @@ result). ToolTypes to choose by hand: `BLIT=atlas` (tile set in the card's memor
 as up to 0.8.14), `BLIT=p96` p96WritePixelArray and `BLIT=chunky` WriteChunkyPixels (8 bit screens only), `BLIT=auto` (default);
 `MERGE=n` lets a rectangle sent to the screen include up to n unchanged tiles to save a blit (default 0, `-1` = one blit per row
 run as up to 0.8.14). As arguments: `blit=wpa`, `merge=-1`.
+
+**Chipset drawing (AGA, ECS):** the screen is opened interleaved (no colour flicker while scrolling), and the picture
+reaches the bitplanes in one of three ways: the tile set in chip RAM copied by the blitter, an own chunky-to-planar
+conversion that writes straight into the visible parts of the window, or `WriteChunkyPixels`. Which one is fastest
+depends on the CPU and the chip bus, so `BLIT=auto` measures them for the first minutes and keeps the fastest. By hand:
+`BLIT=atlas`, `BLIT=wpa` (the own conversion), `BLIT=wcp` (`WriteChunkyPixels` only, as up to 0.8.20); `C2P=16` or
+`C2P=32` the width of the own conversion; `DEPTH=4` / `DEPTH=8` for a chipset screen with 16 or 256 colours. How this was
+measured: [docs/](docs/README.md).
 
 **Screen mode:** by default Micropolis asks for the screen mode (RTG or chipset) at every start (a screen mode requester, then
 "Always use this screen mode? - Always use it / Ask me next time"). With *Always use it* the mode is saved in
@@ -87,7 +95,7 @@ question on again. `SIZE=` (ToolType or argument) skips the question and uses th
 | Level | menu Level: Easy / Medium / Hard (start funds of a new city; saved in the preferences) |
 | Ambient sounds | quiet loops that follow the visible part of the map: sea where it shows mostly water, traffic hum over a city, birds and wind over open land (Options > Sound options; CC0 recordings, see `tools/ambient/SOURCES.md`) |
 | Options | Auto Goto, City animation, World animation, Messages, Message windows can be switched off in the Options menu; Options > Sound options: sound on/off, ambient sounds, "Speak tool names" (off by default), volume sliders for effects and ambient sounds, and the output: the system sound (sound.datatype, Paula) or **AHI** (`ahi.device`, unit 0 to 3: sound cards, mixing without channel conflicts; falls back to the system sound when the unit cannot be opened) |
-| Animation | Options > City animation: cars on the roads, smoke. Options > World animation: the surf along the coasts (waves that roll in, break and run back) and gusts of wind that pass over woods; separate so that a slow machine can switch it off |
+| Animation | Options > City animation: the animated tiles (traffic on the roads, smoke, water, fire). The cars are part of the road tiles: with the animation off, the traffic only changes when the simulation finds more or less of it, so it seems to creep. Trains, planes, ships and the helicopter keep moving, as in the original, because they belong to the simulation. Options > World animation: the surf along the coasts (waves that roll in, break and run back) and gusts of wind that pass over woods; separate so that a slow machine can switch it off |
 | Undo / Redo | Project > Undo (Amiga+U) and Redo (Amiga+Z), or the two small buttons below the R C I bars: the last 5 building actions (a road drawn with one drag is one step), with the money they cost; tiles the simulation changed in the meantime are left alone |
 | Scrolling | W A S D, cursor keys, mouse wheel, or the mouse at an edge of the map: it scrolls after a short dwell and gets faster the longer the mouse stays (at the top edge the game status bar is the zone, not the first map row; nothing scrolls while the pointer is over a panel window or in the menu bar) |
 | Help | `Help` key or Project > Help (AmigaGuide document `Micropolis.guide`) |
@@ -116,6 +124,7 @@ See the [issues](../../issues).
 - *A requester says no screen mode:* Picasso96 or CyberGraphX is not running and the Amiga chipset offers no mode of at least 640x400 (needs Kickstart 3.1, graphics.library 40), or the card offers no mode of at least 640x480.
 - *"Cannot find the program data":* keep the `Micropolis` program together with its `res` and `cities` drawers.
 - *Software failure when quitting:* an early crash on quit seems fixed in 0.2; if you see it, please report the error number.
+- *Slow picture:* with Picasso96 set **AsyncBlits** (`ENVARC:Picasso96/AsyncBlits` = `Yes`, or in P96Prefs): 15-20 % faster on a ZZ9000. Prefer an **8 bit** screen mode; on an Indivision ECS V4 a 16 bit mode takes almost twice as long. On a slow machine, Options > City animation off saves the most work. The game chooses its drawing method by itself (`BLIT=auto`); the `DEBUG` log shows the choice in the line `blit auto:`.
 - `micropolis.log` is only written with the DEBUG option; attach it to bug reports.
 
 ## Building from source
@@ -134,6 +143,9 @@ tools/release.sh             # -> out/release/Micropolis-<version>.lha
 listed in [PORTING.md](PORTING.md). `tools/emusys.sh` boots an installed Workbench disk image
 headless in FS-UAE to test the program with RTG.
 
+How the port was made fast on 68020 to 68060, on graphics cards and on AGA/ECS (measurements, techniques, tools to check
+them) is described in [docs/](docs/README.md) (English and German).
+
 ## License
 
 Micropolis is free software under the **GNU GPL v3** (see `COPYING`), with the additional terms of the
@@ -149,4 +161,5 @@ Amiga port by this repository's authors. No Kickstart or Workbench files are inc
 
 - **Notifications:** every `UI...` notification the simulation core sends must have a handler in `src/amiga/main.c` or a reason in `tools/test/ui_ignored.txt` (this would have caught the lost budget handler).
 - **Screens:** the game is started in the emulator with debug arguments (`show=budget`, `lang=deutsch`, `speed=0`, `hover=N`, `load=SECONDS,FILE`, ...; `det` makes the picture deterministic) and writes its exact frame buffer (`dump=`); the test finds texts in it by rendering them with the game's own font. 10 cases, about 40 s each.
+- **Bit-identical core:** `tools/bench/core_compare.sh [REV]` builds the core natively from a git revision and from the working tree and compares every city with several seeds step by step (see [docs/en/measuring.md](docs/en/measuring.md)).
 - **Core parity:** the simulation core is run for 12 months in the Amiga build and in a native build of the same code and the results are compared with tolerances (the original Micropolis code is only reliable with `-O1`, see the Makefile).

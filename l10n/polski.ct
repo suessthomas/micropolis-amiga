@@ -160,6 +160,9 @@ Ponow
 S_44F9BF2D
 Pauza
 ; Pause
+S_2810323F
+Zolw
+; Turtle
 S_6DC18ED8
 Wolno
 ; Slow
@@ -256,9 +259,6 @@ Rio de Janeiro 2047
 S_0A6B8020
 Tempo
 ; Speed
-S_2810323F
-Zolw
-; Turtle
 S_353E0D45
 Opcje
 ; Options

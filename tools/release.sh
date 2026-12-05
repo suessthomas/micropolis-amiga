@@ -17,7 +17,7 @@ cp out/micropolis "$D/Micropolis/Micropolis"; cp "$OUT/icons/Micropolis.info" "$
 sed "s/^Version:.*/Version:      ${VER%%-*}/" release/ReadMe > "$D/Micropolis/ReadMe"; # the Version line follows the release version
 cp "$OUT/icons/ReadMe.info" "$D/Micropolis/ReadMe.info"
 cp COPYING "$D/Micropolis/COPYING"; cp release/Micropolis.guide "$D/Micropolis/Micropolis.guide"
-cp out/rtgtest "$D/Micropolis/Tools/RTGTest"; cp out/listmodes "$D/Micropolis/Tools/ListModes"
+cp out/rtgtest "$D/Micropolis/Tools/RTGTest"; cp out/listmodes "$D/Micropolis/Tools/ListModes"; cp out/c2pbench "$D/Micropolis/Tools/C2PBench"; cp tools/bench/C2PBench.script "$D/Micropolis/Tools/C2PBench.script"
 cp -R "$SHARE"/res/. "$D/Micropolis/res/"
 cp upstream/cities/*.cty "$D/Micropolis/cities/"          # only the original cities, not what was saved in the test share
 cp release/cities/*.cty "$D/Micropolis/cities/"           # cities made for this port (Jössnitz by Thomas Süß); lha stores names in ISO-8859-1 for the Amiga

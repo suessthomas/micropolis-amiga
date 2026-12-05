@@ -110,10 +110,17 @@
 @node ANIMATION "Animation"
 @toc MAIN
 
-  Options/City animation switches the movement in the city itself (cars on
-  the roads, smoke, ...). Options/World animation switches the surf along the
-  coasts (waves that roll in and run back) and the gusts of wind that pass over
-  woods. Both are separate so that a slow machine can do without the second.
+  Options/City animation switches the animated tiles of the city: the traffic
+  on the roads, smoke, water, fire and explosions. The cars are part of the road
+  tiles, not vehicles of their own: with the animation off, a road only changes
+  its picture when the simulation finds more or less traffic there, so the
+  traffic seems to creep. Trains, planes, ships and the helicopter keep moving,
+  as in the original game, because they belong to the simulation (train and
+  plane crashes, the helicopter's traffic reports).
+
+  Options/World animation switches the surf along the coasts (waves that roll
+  in and run back) and the gusts of wind that pass over woods. Both are
+  separate so that a slow machine can do without the second.
 @endnode
 
 @node DEMAND "The R C I bars"
@@ -145,7 +152,17 @@
   Settings are stored in ENVARC:Micropolis.prefs. ToolTypes of the icon:
   SIZE=800x600 (fixed size, no question), CITY=<file> (opens it directly,
   without the start menu), LANGUAGE=deutsch (or english, polski; also
-  lang=deutsch on the command line).
+  lang=deutsch on the command line), DEPTH=4 or DEPTH=8 (chipset screen with
+  16 or 256 colours), DEBUG (writes micropolis.log for bug reports).
+  BLIT=atlas, wpa or wcp and C2P=16 or 32 choose the drawing method by hand;
+  normally the game measures the methods for the first minutes and keeps the
+  fastest.
+
+  For a faster picture: with Picasso96 set AsyncBlits (in P96Prefs, or
+  ENVARC:Picasso96/AsyncBlits = Yes), about 15-20 % faster on a ZZ9000.
+  Prefer an 8 bit screen mode: on an Indivision ECS V4 a 16 bit mode takes
+  almost twice as long. On a slow machine Options/City animation off saves
+  the most work.
 @endnode
 
 @node CHEATS "Cheat words"

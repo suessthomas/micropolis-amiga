@@ -2,6 +2,83 @@
 
 Older versions: see the release notes on GitHub (v0.1 to v0.8.1).
 
+## 0.8.30 (5 December 2026)
+
+Why a new release: Micropolis now draws much faster without a graphics card (AGA and ECS) and no longer flickers there
+while scrolling; slow machines draw fewer cells per picture and scroll at the same speed as fast ones; a fifth fault of
+the original simulation is fixed (too much greenery lowered the land value); 1 MB of chip RAM is enough. The version jumps
+from 0.8.20 to 0.8.30 because of the size of the round. New: a documentation of how the port was made fast, in English and
+German (`docs/`), and measuring tools (`tools/bench/`, `Tools/C2PBench` in the archive).
+
+### Changed
+- **The two longest simulation steps are shorter again on a 68030:** pollution/land value (`PTLScan`) looks up every map
+  field in a table instead of a chain of comparisons and adds the four fields of a half-size field without branches; the
+  power grid scan keeps a border of non-conducting fields around its state map (no edge tests per neighbour) and sets the
+  power bits on the visit, as the original. Emulated A3000 (68030, 25 MHz), Haight: power grid 124 -> 97 ms, pollution/
+  land value 97 -> 73 ms; in the game only the power grid of a big city still takes about 0.1 s. Bit-identical to 0.8.20
+  (25 cities incl. Jössnitz, 6 seeds, 10 game years each; the power scan also on 600 random maps, 280 with too little
+  power).
+
+- **Chipset screens (AGA, ECS) draw faster:** besides `WriteChunkyPixels` there is now an own chunky-to-planar
+  conversion (16 pixels at a time with the classic merge network, each plane word written once, nothing read back from
+  chip RAM; written straight into the visible parts of the window: the layer's clip rectangles are honoured, menus and
+  windows on top stay intact), and the tile atlas (`BLIT=auto`/`atlas`) now also works on chipset screens: the blitter
+  copies tiles from a planar copy of the tile set in chip RAM. Real hardware, ECS with 16 colours, per 16x16 cell:
+  **A500 with a 68030 at 40 MHz 953 -> 409 us** (large areas 619 -> 360 us), **A2000 with a 68060 at 50 MHz 310 -> 182 us**
+  (large areas the same, there the chip bus is the limit). `WriteChunkyPixels` suffers much more from a slow 16 bit chip
+  bus than the new code. Which way is fastest still depends on the machine, so `BLIT=auto` measures them for the first
+  minutes (the atlas, the new code, on a 68040/060 also its 32 pixel variant, and `WriteChunkyPixels`) and keeps the
+  fastest; the log shows the result (`blit auto: ...`). Pictures during which an open menu or requester held up the
+  drawing are left out of the measurement. Checked pixel for pixel against the frame buffer (the test option
+  `scrollcheck` now also reads chipset screens). New tooltypes: `BLIT=wcp` (only `WriteChunkyPixels`, as up to 0.8.20),
+  `C2P=16` / `C2P=32` (fixes the width instead of measuring it), and `DEPTH=4` / `DEPTH=8` for the screen depth (so far
+  only an argument). New in the archive: `Tools/C2PBench` and `Tools/C2PBench.script` measure all ways on a machine
+  (see `docs/`).
+- **Slow machines draw fewer cells per picture:** the animated tiles (traffic, smoke, water) step 12 times a second; on a
+  slow machine with only a few pictures per second nearly every animated tile was different in every picture, and
+  sending them was most of the work. Now the tiles step at most once per twice the time the last picture took. Fast
+  machines keep the 12 steps a second. Emulated A3000 (68030, 25 MHz) on an ECS screen: about a quarter fewer changed
+  cells per picture, 5.2 instead of 3.6 pictures per second.
+- **Scrolling keeps its speed on slow machines:** holding a scroll key or resting the mouse at the edge now speeds up by
+  time, not by pictures: after a short wait 8 tiles per second, after 0.9 s 16, after 1.8 s 40, the same on every
+  machine. Since 0.8.20 the steps counted pictures (a tile every 4th picture, every 2nd ...), and an A500 with 8 pictures
+  per second only managed 2 tiles per second, slower than 0.8.17 with the key repeat. A slow machine now moves several
+  tiles in one picture (at most 6).
+
+### Fixed
+- **Too much greenery lowered the land value** (`SmoothTerrain()` in `s_scan.c`, a fault of the original code that is
+  also in MicropolisCore; found by Jeff Quast, "park overflow"). Trees, parks and water raise the land value around them,
+  but the sum of a block and its neighbours was stored in a byte before it was halved: from 256 on it wrapped round, so a
+  district with more than about half of its tiles green counted as almost bare (135 + 135 = 270 became 14, halved 7
+  instead of 135). Now greenery raises the land value as intended. In test runs (25 cities, 64 seeds, 10 years) land
+  value is 2 to 10 % higher in most cities and up to 51 % in green ones (Southpac), crime 1 to 4 % lower and up to 29 %;
+  population changes little. The score of very green cities can drop (Happisle -24 %), because the evaluation counts high
+  land value as the "housing" problem, as in the original. The test hashes differ from 0.8.20; saved cities stay valid.
+- **A single press of a scroll key did not move the map at once** (since 0.8.20): the map moved, but the picture was only
+  drawn with the next change elsewhere, so on a quiet screen (paused, or on a slow RTG card) only holding the key
+  scrolled. Found on an A500 with an Indivision ECS V4.
+- The names shown when the mouse is over the speed buttons were shifted by one since the turtle button came in 0.8.20:
+  the turtle showed "Slow", Slow showed "Medium", Medium showed "Fast", and Fast passed an empty name to the text output.
+- With "Classic tool icons" on a 640x480 screen the demand display reached three lines past the end of the picture buffer
+  (overwriting memory behind it) and the seven buttons were not drawn at all. When the space below the icons is too small,
+  a compact demand display (30 instead of 52 pixels high, letters beside the bars) is used now, so the buttons fit; nothing
+  is drawn outside the picture any more.
+- Chipset screens (AGA, ECS): while the map scrolled, it showed wrong colours all over (strongest along the roads). The
+  scroll blit moved one bitplane after the other, and the display showed the planes half moved for several frames. The
+  screen is opened interleaved now (all planes of a line next to each other), so one blit moves all planes of a line
+  together. Same speed (emulated A3000 ECS, 640x512, 16 colours: 76 ms per scroll step either way).
+- The README and ReadMe asked for 2 MB of chip RAM; 1 MB is enough (checked on an emulated ECS machine with a chipset
+  screen, the tile atlas and sound). The CPU must still be a 68020 or better.
+- The help (English, German, Polish), README and ReadMe now explain what Options > *City animation* switches: the
+  animated tiles (traffic, smoke, water, fire). With it off, the cars seemed to creep and the train kept going, which
+  looked like a fault; it is the original behaviour: the cars are part of the road tiles and change only when the
+  simulation finds more or less traffic, and trains, planes, ships and the helicopter belong to the simulation.
+- For developers: the test option `scrollcheck` read nothing back from the screen (`ReadPixelArray` on the window's rast
+  port gave only pen 0), so it reported differences that were only leftovers in its own buffer. It now reads the card's
+  memory with `p96ReadPixelArray`, notes which cells differ and writes both pictures (`scroll_a.raw`, `scroll_b.raw`). With
+  it, scrolling is pixel for pixel the same as a full redraw (800x600 and 640x480, right/down and, with the new option
+  `scrollback`, left/up).
+
 ## 0.8.20 (27 November 2026)
 
 Why a new release: the game speed now comes from a fixed clock and is the same on every Amiga that is fast enough, with a
