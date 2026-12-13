@@ -1,6 +1,7 @@
 # Micropolis for AmigaOS 3
 
-<img width="1505" height="1106" alt="2026-11-24 16_51_27- A3000 uae  - WinUAE" src="https://github.com/user-attachments/assets/e38daafa-0c7a-4b54-9db0-5bc0767557a4" />
+<img width="1421" height="1132" alt="0 8 40_Gui" src="https://github.com/user-attachments/assets/a7634a27-3b2c-449a-b287-891295b58f7c" />
+
 
 Micropolis (the open-source version of the original SimCity) for the Amiga with a native
 Intuition front end and **RTG** graphics (Picasso96 / CyberGraphX) or the **AGA / ECS chipset** (no graphics card needed). The simulation is the original
