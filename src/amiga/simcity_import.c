@@ -11,8 +11,6 @@
 #include "ui.h"
 #include "simcity_import.h"
 
-int setAnyCityName(char *name);                 /* w_util.c (K&R, no prototype in sim.h) */
-
 #define MB_HEAD 128
 #define CTY_SIZE 27120L
 

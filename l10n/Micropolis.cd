@@ -143,6 +143,8 @@ S_12281108 (304615688//)
 Help...
 S_27F418AD (670308525//)
 About Micropolis...
+S_4B16CD97 (1259785623//)
+Play scenario...
 S_14B6753C (347501884//)
 New City
 S_378CE3FA (931980282//)
@@ -153,64 +155,68 @@ S_4C833401 (1283666945//)
 Save City As...
 S_47B3D356 (1202967382//)
 Quit
-S_2BFE5074 (738087028//)
-Scenarios
-S_08D1E631 (147973681//)
-Dullsville 1900
-S_615E2E2D (1633562157//)
-San Francisco 1906
-S_0D1D8A4B (220039755//)
-Hamburg 1944
-S_001FB7AF (2078639//)
-Bern 1965
-S_6A603865 (1784690789//)
-Tokyo 1957
-S_4563F1B3 (1164177843//)
-Detroit 1972
-S_6C7A3A17 (1819949591//)
-Boston 2010
-S_43862A0F (1132866063//)
-Rio de Janeiro 2047
 S_0A6B8020 (174817312//)
 Speed
 S_353E0D45 (893259077//)
 Options
+S_42762327 (1115038503//)
+Game
 S_366E525F (913199711//)
 Auto Bulldoze
 S_566DEBE3 (1450044387//)
 Auto Budget
 S_6C7CAA7F (1820109439//)
 Disasters
-S_5F6C2B90 (1600924560//)
-Sound options...
-S_12929962 (311597410//)
-Auto Goto (jump to events)
-S_23466D04 (591817988//)
-City animation
-S_04251D81 (69541249//)
-World animation
-S_78611FD5 (2019631061//)
-Messages
-S_4732F292 (1194521234//)
-Start menu at launch
-S_3539FD2D (892992813//)
-Classic tool icons
-S_6830CC79 (1748028537//)
-Message windows
-S_7E7E05E7 (2122188263//)
-Ask for screen mode at start
-S_4155597D (1096112509//)
-Level
 S_5956FF2E (1498873646//)
 Easy ($20,000 start)
 S_3E498FFE (1045008382//)
 Medium ($10,000 start)
 S_4E82FB66 (1317206886//)
 Hard ($5,000 start)
+S_78611FD5 (2019631061//)
+Messages
+S_54D5B965 (1423292773//)
+In the status line
+S_6FAF753C (1873769788//)
+As windows
+S_6C2A43D3 (1814709203//)
+Jump to events
+S_5F6C2B90 (1600924560//)
+Sound options...
 S_1A73DB9B (443800475//)
 Language
 S_23144534 (588530996//)
 Automatic (system setting)
+S_634E2620 (1666065952//)
+At program start
+S_42399BCF (1111071695//)
+Show start menu
+S_081A299E (135932318//)
+Ask for screen mode
+S_5A05D9B5 (1510332853//)
+Display
+S_626D0298 (1651311256//)
+Graphics set
+S_3061CCF9 (811715833//)
+Tool icons of the set
+S_0B2F9800 (187668480//)
+Manage graphics sets
+S_53F060DD (1408262365//)
+Import from SimCity disk...
+S_1F1CB114 (521974036//)
+Save tile template for AGA/RTG...
+S_5E42499E (1581402526//)
+Save tile template for ECS...
+S_1E738C84 (510889092//)
+Read painted template...
+S_64A1E5D3 (1688331731//)
+Delete graphics set...
+S_23466D04 (591817988//)
+City animation
+S_04251D81 (69541249//)
+World animation
+S_3539FD2D (892992813//)
+Classic tool icons
 S_0640028A (104858250//)
 Windows
 S_197A4F0E (427446030//)
@@ -237,6 +243,26 @@ S_611F5E31 (1629445681//)
 Monster
 S_3F5A82CB (1062896331//)
 Meltdown
+S_2651E7F4 (642902004//)
+The file cannot be read.
+S_4099D126 (1083822374//)
+This is not an IFF picture.
+S_62B0F610 (1655764496//)
+The picture does not have the size of the template\n(512 pixels wide, 816 high).
+S_4D84ED96 (1300557206//)
+The picture cannot be read\n(at most 8 planes, ByteRun1 or not packed).
+S_5340823D (1396736573//)
+The tiles use more than 64 colours.
+S_29AEB7F9 (699316217//)
+Not enough memory.
+S_4322CD71 (1126354289//)
+The graphics set could not be saved.
+S_1AC880D3 (449347795//)
+The graphics set cannot be read.
+S_380AC7F3 (940230643//)
+The tiles cannot be read.
+S_1F9344AE (529745070//)
+The template could not be saved.
 S_4766D2E4 (1197920996//)
 Load City
 S_260DD269 (638440041//)
@@ -261,8 +287,10 @@ S_56C3CCD7 (1455672535//)
 CPU %s, %s
 S_35613FE2 (895565794//)
 Memory: %ld KB Chip, %ld KB Fast free
-S_2020BA3C (539015740//)
-Simulation and graphics from Micropolis, the open-source SimCity (GPL v3, (c) Electronic Arts). Original design Will Wright, Unix version Don Hopkins.
+S_40B68A7F (1085704831//)
+Simulation and graphics from Micropolis, the open-source SimCity (GPL v3, (c) Electronic Arts).
+S_749A852D (1956283693//)
+Original design Will Wright, Unix version Don Hopkins, Amiga version %s.
 S_3B7368AE (997419182//)
 Translations: see the catalogs in the Catalogs drawer.
 S_46493B89 (1179204489//)
@@ -285,6 +313,36 @@ S_1A23E67A (438560378//)
 The language changes at the next start of Micropolis.
 S_05E4B82F (98875439//)
 OK
+S_1CECDB52 (485284690//)
+Graphics set: %s
+S_6103EA5E (1627646558//)
+SimCity graphics disk: any file (e.g. file1.dat)
+S_53BB5CF1 (1404787953//)
+Imported %d graphics sets:\n%s\n\nChoose one in Options > Graphics set.
+S_4AE9CABE (1256835774//)
+The other disk ("Ancient Cities" or "Future Cities")\nhas three more sets: import it the same way.
+S_51D21EF1 (1372724977//)
+No graphics set was found next to this file.\nChoose a file on the disk "SimCity Graphics Set"\n(e.g. file1.dat).
+S_2BFA7FCE (737837006//)
+Save tile template
+S_7845076A (2017789802//)
+Template saved: %s
+S_32BA7E50 (851082832//)
+Delete the graphics set "%s"\n(its ECS and its AGA/RTG version)?\nThis cannot be undone.
+S_2F0B0CC8 (789253320//)
+Delete the graphics set "%s"?\nThis cannot be undone.
+S_2FA30190 (799211920//)
+Delete|Cancel
+S_698484AF (1770292399//)
+Graphics set deleted: %s
+S_714C1712 (1900812050//)
+Could not delete the graphics set %s
+S_57FB6F66 (1476095846//)
+Read painted template
+S_391C8D15 (958172437//)
+A graphics set "%s" exists already.\nReplace it?
+S_481BF963 (1209792867//)
+Replace|Cancel
 S_6D5268E7 (1834117351//)
 Level: %s
 S_6C33113B (1815286075//)
@@ -299,16 +357,40 @@ S_17051F34 (386211636//)
 Undone: %d tiles
 S_4C1563FA (1276470266//)
 Redone: %d tiles
-S_7E6206A1 (2120353441//)
-New city generated.
 S_2BCF1D35 (734993717//)
 The screen mode will be asked at the next start.
 S_7BC0ABC0 (2076224448//)
 This screen mode is used from now on.
+S_7E6206A1 (2120353441//)
+New city generated.
+S_431B2FF7 (1125855223//)
+Delete graphics set
+S_7D8A3FE0 (2106212320//)
+Which graphics set to delete?
+S_399DE878 (966649976//)
+Delete...
+S_091F1751 (153032529//)
+Newtown
 S_54B969C7 (1421437383//)
 Quit Micropolis?\nThe city has changed since it was last saved.
 S_2D384CE7 (758664423//)
 Save and quit|Quit|Cancel
+S_08D1E631 (147973681//)
+Dullsville 1900
+S_615E2E2D (1633562157//)
+San Francisco 1906
+S_0D1D8A4B (220039755//)
+Hamburg 1944
+S_001FB7AF (2078639//)
+Bern 1965
+S_6A603865 (1784690789//)
+Tokyo 1957
+S_4563F1B3 (1164177843//)
+Detroit 1972
+S_6C7A3A17 (1819949591//)
+Boston 2010
+S_43862A0F (1132866063//)
+Rio de Janeiro 2047
 S_5D4CC186 (1565311366//)
 More...
 S_42954BC2 (1117080514//)
@@ -363,6 +445,44 @@ S_3804B5AD (939832749//)
 Fire coverage
 S_175C873F (391939903//)
 Police coverage
+S_4115D182 (1091948930//)
+Random
+S_304FF7FB (810547195//)
+None
+S_148D2D99 (344796569//)
+Few
+S_58DE2772 (1490954098//)
+Normal
+S_4878B9C2 (1215871426//)
+Many
+S_3EA418B7 (1050941623//)
+Slightly winding
+S_4DB5533B (1303728955//)
+Strongly winding
+S_7E5CE960 (2120018272//)
+Random (1 in 10)
+S_32FF2B29 (855583529//)
+Never
+S_2D4BBD04 (759938308//)
+Always
+S_2E8F50D8 (781144280//)
+Trees:
+S_32F5AC17 (854961175//)
+Lakes:
+S_52094CD4 (1376341204//)
+Rivers:
+S_117D9802 (293443586//)
+Island:
+S_3A556774 (978675572//)
+Name:
+S_3C5F481E (1012877342//)
+Difficulty:
+S_0632074C (103941964//)
+New terrain
+S_2FECEFBE (804057022//)
+Use this map
+S_066D118B (107811211//)
+Play scenario
 S_6D0CE0C1 (1829560513//)
 Output: AHI unit %d
 S_2CDAA744 (752527172//)
@@ -403,8 +523,6 @@ S_0A93E020 (177463328//)
 Moderate
 S_4BF01B93 (1274026899//)
 Dangerous
-S_304FF7FB (810547195//)
-None
 S_39D577E0 (970291168//)
 Heavy
 S_5AAA507E (1521111166//)

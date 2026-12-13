@@ -36,8 +36,8 @@
   4. Otworz budzet (menu Okna/Budzet), aby ustawic podatki i fundusze.
 
   Tempo: klawisze 0 (pauza), 1 (zolw), 2 (wolno), 3 (srednio), 4 (szybko),
-  menu Tempo lub piec malych przyciskow pod paskami R C I (razem z cofnij
-  i ponow). Rok gry trwa jako zolw 10 minut, wolno 120 s, srednio 60 s,
+  menu Tempo lub piec malych przyciskow pod paskami R C I (cofnij i ponow to
+  dwa przyciski ze strzalkami w pasku stanu, obok godziny). Rok gry trwa jako zolw 10 minut, wolno 120 s, srednio 60 s,
   szybko 20 s, na kazdej Amidze, ktora jest dosc szybka. Zolw jest na
   wystawy i spotkania klubowe, gdzie miasto dziala caly dzien. Przy pauzie gra
   milczy: dzwieki otoczenia cichna, efekty nie graja.
@@ -61,7 +61,7 @@
   Gumka       usuwa dotkniete linie kredy
 
   Drogi i linie nad woda buduje sie jako mosty i kosztuja wiecej.
-  Auto-burzenie (menu Opcje) usuwa gruz automatycznie.
+  Auto-burzenie (menu Opcje > Gra) usuwa gruz automatycznie.
 @endnode
 
 @node KEYS "Klawiatura i mysz"
@@ -99,14 +99,54 @@
                (Wczytaj importuje tez miasta z oryginalnego SimCity na Amige
                i Atari ST, pliki bez rozszerzenia; zapisuje sie je jako nowy
                plik .cty)
-  Scenariusze  historyczne miasta z opowiescia i celem
-  Tempo        pauza / zolw / wolno / srednio / szybko
-  Opcje        auto-burzenie, auto-budzet, katastrofy, auto-skok, animacja miasta, animacja swiata,
-               komunikaty, okna komunikatow, opcje dzwieku (okno z
-               przelacznikami, suwakami glosnosci i wyjsciem: system lub AHI), pytaj o tryb ekranu
-  Poziom       Latwy / Sredni / Trudny (srodki na start nowego miasta)
-  Jezyk        Automatycznie (ustawienie systemu) / English / Deutsch / Polski
-               (od nastepnego uruchomienia)
+               Nowe miasto otwiera okno: nazwa miasta (zapis proponuje ja
+               jako nazwe pliku), poziom trudnosci, podglad terenu oraz
+               ustawienia: drzewa, jeziora, rzeki i wyspa (losowo lub stala
+               ilosc; zapamietane). "Nowy teren" tworzy mape z tymi
+               ustawieniami, "Uzyj tej mapy" zaczyna miasto na pokazanej.
+  Tempo        pauza / zolw / wolno / srednio / szybko; zapisane miasto
+               zachowuje swoje tempo (zapisane w pauzie: zaczyna srednio)
+  Opcje        Gra: auto-burzenie, auto-budzet, katastrofy i poziom Latwy /
+               Sredni / Trudny (srodki na start nowego miasta). Komunikaty:
+               w linii stanu, jako okna, skok do zdarzen. Opcje dzwieku (okno
+               z przelacznikami, suwakami glosnosci i wyjsciem: system lub
+               AHI). Jezyk: Automatycznie (ustawienie systemu) / English /
+               Deutsch / Polski (od nastepnego uruchomienia). Przy starcie
+               programu: pokaz menu startowe, pytaj o tryb ekranu.
+  Wyglad       animacja miasta, animacja swiata, klasyczne ikony narzedzi i:
+  Zestaw grafiki  Micropolis albo zestaw z dyskietek "SimCity Graphics
+               Set 1 & 2" oryginalnego SimCity na Amige (Ancient Asia, Medieval
+               Times, Wild West, Future USA, Future Europe, Moon Colony i
+               oryginalna grafika). "Importuj z dyskietki SimCity...": wybierz
+               dowolny plik na dyskietce (np. file1.dat); wszystkie zestawy
+               trafiaja do szuflady gfx. Zaimportuj kazda z dwoch
+               dyskietek raz. Kafelki 8 x 8 pikseli sa podwojone;
+               bez fal i wiatru. Samoloty, helikoptery, statki, pociagi,
+               potwor, tornado i wybuchy tez pochodza z zestawu (zostaje
+               tylko autobus). "Ikony narzedzi z zestawu": wlasne ikony
+               zestawu (zapytanie, kreda i gumka w stylu zestawu). Micropolis ich nie zawiera: potrzebne sa
+               wlasne dyskietki.
+               Zarzadzaj zestawami grafiki (menu Wyglad): "Zapisz szablon kafelkow dla AGA/RTG..."
+               zapisuje kafelki zestawu jako obraz IFF do malowania
+               (szerokosc 512 pikseli, kafelki 16 x 16: siatka 16 x 16), 64
+               kolory jako Extra Half-Brite, do malowania na kazdej Amidze.
+               "... dla ECS..." zapisuje 16 kolorow, tak jak ECS pokazuje je
+               w grze: pierwsze 4 (czarny, szary, bialy, ciemnoniebieski)
+               zostaw dla okien i menu. Budynki z wielu kafelkow stoja
+               razem jak na mapie, kafelek odstepu; teren, drogi, tory i
+               male elementy w rzedach. "Wczytaj narysowany szablon..."
+               robi z niego zestaw grafik o nazwie pliku ("Moje
+               Miasto_tiles.iff" to "Moje Miasto"), wybrany od razu. Obraz
+               musi zachowac rozmiar szablonu (512 x 816) i moze miec do 64
+               kolorow; wolne miejsca miedzy budynkami nie sa czytane.
+               Zestaw z szablonu ECS i zestaw z szablonu AGA/RTG o tej
+               samej nazwie to jeden zestaw: ekrany ECS biora wersje z 16
+               kolorami, inne wersje z 64. "Usun zestaw grafiki..."
+               pokazuje liste zestawow: wybrany jest usuwany (obie wersje
+               pary) z szuflady gfx po pytaniu. Jesli byl uzywany, znow
+               obowiazuje Micropolis. Oryginalny zestaw grafiki Micropolis
+               jest wbudowany w gre, nie ma go na liscie i nie mozna go
+               usunac.
   Okna         budzet, ocena, wykresy
   Mapa         widoki: energia, ruch, zanieczyszczenie, przestepczosc ...
   Katastrofy   pozar, powodz, tornado, trzesienie ziemi, potwor, awaria reaktora
@@ -115,7 +155,7 @@
 @node ANIMATION "Animacja"
 @toc MAIN
 
-  Opcje/Animacja miasta wlacza animowane kafelki miasta: ruch na drogach, dym,
+  Wyglad/Animacja miasta wlacza animowane kafelki miasta: ruch na drogach, dym,
   wode, ogien i wybuchy. Samochody sa czescia kafelkow drog, a nie osobnymi
   pojazdami: gdy animacja jest wylaczona, droga zmienia obraz tylko wtedy, gdy
   symulacja stwierdzi tam wiekszy lub mniejszy ruch, wiec ruch wydaje sie
@@ -123,7 +163,7 @@
   oryginalnej grze, poniewaz naleza do symulacji (katastrofy pociagow i
   samolotow, meldunki helikoptera o ruchu).
 
-  Opcje/Animacja swiata wlacza przyboj wzdluz wybrzezy (fale, ktore nadchodza
+  Wyglad/Animacja swiata wlacza przyboj wzdluz wybrzezy (fale, ktore nadchodza
   i cofaja sie) oraz podmuchy wiatru nad lasami. Sa oddzielne, aby wolny
   komputer mogl zrezygnowac z drugiej.
 @endnode
@@ -143,6 +183,9 @@
   (bomby zapalajace), Berno 1965 (ruch), Tokio 1957 (potwor), Detroit 1972
   (przestepczosc), Boston 2010 (awaria reaktora), Rio de Janeiro 2047
   (powodz). Kazdy ma limit czasu i cel; opowiesc pojawia sie na starcie.
+  Projekt > "Graj scenariusz..." (i "Scenariusz..." w menu startowym)
+  pokazuje wszystkie osiem z malym obrazem mapy; klikniecie obrazu lub
+  przycisku pod nim uruchamia scenariusz.
 @endnode
 
 @node SETTINGS "Tryb ekranu i ustawienia"
@@ -151,7 +194,7 @@
   Na starcie requester pokazuje uzyteczne tryby: tryby RTG (od 640x480 do
   800x600) oraz, bez karty graficznej, tryby ukladu Amigi (AGA 256 kolorow,
   OCS/ECS 16 kolorow; od 640x400, np. PAL:High Res Laced). Mozna wybrac
-  "Zawsze uzywac"; Opcje/Pytaj o tryb ekranu przy starcie wlacza pytanie
+  "Zawsze uzywac"; Opcje/Przy starcie programu/Pytaj o tryb ekranu wlacza pytanie
   ponownie.
 
   Ustawienia sa w ENVARC:Micropolis.prefs. ToolTypes ikony:

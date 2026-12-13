@@ -39,7 +39,8 @@
 
   Tempo: Tasten 0 (Pause), 1 (Schildkröte), 2 (langsam), 3 (mittel),
   4 (schnell), das Menü Tempo oder die fünf kleinen Knöpfe unter den
-  R-C-I-Balken (mit Zurück und Wiederholen). Ein Spieljahr dauert als
+  R-C-I-Balken (Zurück und Wiederholen sind die beiden Pfeil-Knöpfe in der
+  Statuszeile, links neben der Uhrzeit). Ein Spieljahr dauert als
   Schildkröte 10 Minuten, langsam 120 s, mittel 60 s und schnell 20 s, auf
   jedem Amiga, der schnell genug ist. Die Schildkröte ist für Ausstellungen
   und Clubtreffen, bei denen die Stadt den ganzen Tag läuft.
@@ -65,7 +66,7 @@
   Radierer  entfernt die berührten Kreidelinien
 
   Straßen und Leitungen über Wasser werden als Brücken gebaut und kosten mehr.
-  Auto-Abriss (Menü Optionen) räumt Trümmer automatisch weg.
+  Auto-Abriss (Menü Optionen > Spiel) räumt Trümmer automatisch weg.
 @endnode
 
 @node KEYS "Tastatur und Maus"
@@ -106,14 +107,63 @@
                (Laden importiert auch Städte des Original-SimCity für Amiga
                und Atari ST, Dateien ohne Endung; sie werden als neue
                .cty-Datei gespeichert)
-  Szenarien    historische Städte mit Geschichte und Ziel
-  Tempo        Pause / Schildkröte / langsam / mittel / schnell
-  Optionen     Auto-Abriss, Auto-Haushalt, Katastrophen, Auto-Sprung,
-               Animation Stadt, Animation Welt, Meldungen, Meldungsfenster, Tonoptionen (Fenster mit
-               Schaltern, Lautstärkereglern und der Ausgabe: System oder AHI), Bildschirmmodus fragen
-  Stufe        Leicht / Mittel / Schwer (Startgeld einer neuen Stadt)
-  Sprache      Automatisch (Systemeinstellung) / English / Deutsch / Polski
-               (gilt ab dem nächsten Start)
+               Neue Stadt öffnet ein Fenster: Name der Stadt (das
+               Speichern schlägt ihn als Dateinamen vor), Schwierigkeit und
+               eine Vorschau des Geländes, dazu die Vorgaben Bäume, Seen,
+               Flüsse und Insel (Zufall oder eine feste Menge; wird gemerkt).
+               "Neues Gelände" erzeugt eine Karte mit diesen Vorgaben,
+               "Diese Karte übernehmen" beginnt die Stadt auf der gezeigten.
+  Tempo        Pause / Schildkröte / langsam / mittel / schnell; eine
+               gespeicherte Stadt behält ihr Tempo (pausiert gespeichert:
+               sie beginnt mit mittel)
+  Optionen     Spiel: Auto-Abriss, Auto-Haushalt, Katastrophen und die Stufe
+               Leicht / Mittel / Schwer (Startgeld einer neuen Stadt).
+               Meldungen: in der Statuszeile, als Fenster, zu Ereignissen
+               springen. Toneinstellungen (Fenster mit Schaltern,
+               Lautstärkereglern und der Ausgabe: System oder AHI). Sprache:
+               Automatisch (Systemeinstellung) / English / Deutsch / Polski
+               (ab dem nächsten Start). Beim Programmstart: Startmenü zeigen,
+               Bildschirmmodus fragen.
+  Darstellung  Animation Stadt, Animation Welt, klassische Werkzeug-Symbole
+               und:
+  Grafiksatz   Micropolis oder ein Satz von den Disketten "SimCity Graphics
+               Set 1 & 2" des Original-Amiga-SimCity (Ancient Asia, Medieval
+               Times, Wild West, Future USA, Future Europe, Moon Colony und die
+               Originalgrafik). "Von SimCity-Diskette importieren...": eine
+               beliebige Datei der Diskette wählen (z. B. file1.dat); alle Sätze
+               darauf werden in die Schublade gfx kopiert. Jede der beiden
+               Disketten einmal importieren. Die Kacheln mit 8 x 8
+               Pixeln werden verdoppelt gezeigt; Brandung und Wind gibt es mit
+               diesen Sätzen nicht. Flugzeuge, Hubschrauber, Schiffe, Züge,
+               Monster, Tornado und Explosionen kommen ebenfalls aus dem Satz
+               (nur der Bus bleibt). "Werkzeug-Symbole des Satzes": die
+               eigenen Symbole des Satzes (Abfrage, Kreide und Radierer
+               bekommen ihre im Stil des Satzes). Micropolis enthält sie nicht: man braucht
+               die eigenen Disketten.
+               Grafiksätze verwalten (Menü Darstellung): "Kachel-Vorlage für AGA/RTG speichern..."
+               schreibt die Kacheln des Satzes als IFF-Bild zum Bemalen (512
+               Pixel breit, Kacheln zu 16 x 16 Pixeln: ein 16er-Raster
+               passt), 64 Farben als Extra Half-Brite, malbar auf jedem
+               Amiga. "... für ECS..." schreibt sie mit 16 Farben, so wie
+               ECS sie im Spiel zeigt: die ersten 4 (Schwarz, Grau, Weiß,
+               Dunkelblau) für Fenster und Menüs lassen. Gebäude aus
+               mehreren Kacheln stehen zusammen wie auf der Karte, eine
+               Kachel Abstand; Gelände, Straßen, Schienen und kleine Teile
+               stehen in Reihen. "Gezeichnete Vorlage einlesen..." macht daraus
+               einen Grafiksatz: er bekommt den Namen der Datei ("Meine
+               Stadt_tiles.iff" wird "Meine Stadt") und ist sofort gewählt.
+               Das Bild muss die Größe der Vorlage behalten (512 x 816)
+               und darf bis zu 64 Farben haben; die freien Plätze zwischen
+               den Gebäuden werden nicht gelesen. Ein Satz aus einer
+               ECS-Vorlage und einer aus einer AGA/RTG-Vorlage mit gleichem
+               Namen sind ein Satz: ECS-Bildschirme nehmen die Fassung mit
+               16 Farben, die anderen die mit 64. "Grafiksatz löschen..."
+               zeigt eine Liste der Sätze: der gewählte wird nach einer
+               Rückfrage aus der Schublade gfx entfernt (bei einem Paar
+               beide Fassungen). War er in Gebrauch, gilt wieder
+               Micropolis. Der originale Grafiksatz von Micropolis ist im
+               Spiel eingebaut, steht nicht in der Liste und kann nicht
+               gelöscht werden.
   Fenster      Haushalt, Bewertung, Diagramme
   Karte        Ansichten: Strom, Verkehr, Verschmutzung, Kriminalität, Bodenwert ...
   Katastrophen Feuer, Überschwemmung, Tornado, Erdbeben, Monster, Kernschmelze
@@ -122,7 +172,7 @@
 @node ANIMATION "Animation"
 @toc MAIN
 
-  Optionen/Animation Stadt schaltet die animierten Kacheln der Stadt: den
+  Darstellung/Animation Stadt schaltet die animierten Kacheln der Stadt: den
   Verkehr auf den Straßen, Rauch, Wasser, Feuer und Explosionen. Die Autos
   gehören zu den Straßenkacheln und sind keine eigenen Fahrzeuge: Ist die
   Animation aus, ändert eine Straße ihr Bild nur, wenn die Simulation dort mehr
@@ -131,7 +181,7 @@
   weil sie zur Simulation gehören (Zug- und Flugzeugunglücke, die
   Verkehrsmeldungen des Hubschraubers).
 
-  Optionen/Animation Welt schaltet die Brandung an den Küsten (Wellen, die
+  Darstellung/Animation Welt schaltet die Brandung an den Küsten (Wellen, die
   anrollen und zurückfließen) und die Windböen über den Wäldern. Beide sind
   getrennt, damit ein langsamer Rechner auf die zweite verzichten kann.
 @endnode
@@ -151,7 +201,9 @@
   (Brandbomben), Bern 1965 (Verkehr), Tokio 1957 (Monster), Detroit 1972
   (Kriminalität), Boston 2010 (Kernschmelze), Rio de Janeiro 2047
   (Überschwemmung). Jedes hat ein Zeitlimit und ein Ziel; die Geschichte
-  erscheint beim Start.
+  erscheint beim Start. Projekt > "Szenario spielen..." (und "Szenario..."
+  im Startmenü) zeigt alle acht mit einem kleinen Bild der Karte; ein
+  Klick auf das Bild oder den Knopf darunter startet es.
 @endnode
 
 @node SETTINGS "Bildschirmmodus und Einstellungen"
@@ -160,7 +212,7 @@
   Beim Start listet ein Requester die nutzbaren Modi auf: RTG-Modi
   (640x480 bis 800x600) und, ohne Grafikkarte, die Modi des Amiga-Chipsatzes
   (AGA 256 Farben, OCS/ECS 16 Farben; ab 640x400, z. B. PAL:High Res
-  Laced). Sie können "Immer verwenden" wählen; Optionen/Bildschirmmodus
+  Laced). Sie können "Immer verwenden" wählen; Optionen/Beim Programmstart/Bildschirmmodus
   beim Start fragen schaltet die Frage wieder ein.
 
   Die Einstellungen stehen in ENVARC:Micropolis.prefs. ToolTypes des Icons:
@@ -175,7 +227,7 @@
   P96Prefs, oder ENVARC:Picasso96/AsyncBlits = Yes), auf einer ZZ9000 etwa
   15-20 % schneller. Einen 8-Bit-Bildschirmmodus wählen: Auf einer Indivision
   ECS V4 braucht ein 16-Bit-Modus fast doppelt so lange. Auf einem langsamen
-  Rechner spart Optionen/Animation Stadt aus am meisten Arbeit.
+  Rechner spart Darstellung/Animation Stadt aus am meisten Arbeit.
 @endnode
 
 @node CHEATS "Cheat-Wörter"

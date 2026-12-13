@@ -208,6 +208,23 @@ def main():
     assert 48 + len(cols) <= 256, len(cols)
     open(os.path.join(out, 'toolicons2.bin'), 'wb').write(struct.pack('>HH', len(cols), toolicons.T) + b''.join(bytes(c) for c in cols) + data2)
 
+    # the symbols of query, chalk and eraser for the tool icons of a graphics set (tileset.c makes icons 15..17 from them
+    # in the set's frame, colours and landscape): count, then per symbol the icon number, width, height and R,G,B,A
+    # (A 0 = transparent) per pixel; shrunk to fit the 25 x 24 inside of the frame with room for the shadow
+    from PIL import Image
+    gl = b''
+    for k, n in ((15, 'qry'), (16, 'chlk'), (17, 'ersr')):
+        g = toolicons.glyph_image(n).convert('RGBA')
+        if g.width > 21 or g.height > 20:
+            f = min(21 / g.width, 20 / g.height)
+            g = g.resize((max(1, round(g.width * f)), max(1, round(g.height * f))), Image.LANCZOS)
+        gl += bytes([k, g.width, g.height])
+        for y in range(g.height):
+            for x in range(g.width):
+                r, gg, b, a = g.getpixel((x, y))
+                gl += bytes([r, gg, b, 255 if a >= 128 else 0])
+    open(os.path.join(out, 'setglyphs.bin'), 'wb').write(bytes([3]) + gl)
+
     assert len(pal.colors) <= 64, len(pal.colors)
     p = b''.join(bytes(c) for c in pal.colors) + bytes(3 * (256 - len(pal.colors)))
     open(os.path.join(out, 'palette.bin'), 'wb').write(p)

@@ -60,6 +60,13 @@ That limit was 200 at first, and the calibration never finished on cities with m
 about 230 changed cells. Moving the tile animation to its own calmer clock (see [timing.md](timing.md)) and raising the
 limit to 600 fixed it.
 
+On RTG a third phase sends with `WritePixelArray` as one rectangle per picture (`MERGE=40`: the unchanged cells between
+the changed ones go along). It wins where one call costs much and a pixel little. The IndiECS on an A500 (68030/40,
+768x576, 8 bit) needs about 700 us per call but only 65-73 ns per pixel: one rectangle took 157 us per changed cell
+there, against 500-765 us cell by cell. With it the frame buffer has to follow every scroll step (below), +20 ms a step
+at 640x480 on an emulated 68030/25, so the game takes this way only when it needs at most half the time per cell of the
+best other way. A `MERGE=` tooltype leaves this phase out.
+
 The tooltypes `BLIT=atlas` and `BLIT=wpa` choose by hand. If the card has no room for the atlas, Picasso96 may keep the
 bitmap in fast RAM; then it has no advantage, and the log says where it is.
 

@@ -39,6 +39,15 @@ int map_load(void)
     return 1;
 }
 
+/* the small tiles from 16 x 16 tiles (an imported graphics set): 3 x 3 samples per tile */
+void map_from_tiles(const UBYTE *tiles)
+{
+    if (!smalltiles && !(smalltiles = AllocVec(TILE_COUNT * 12, MEMF_ANY))) return;
+    for (int t = 0; t < TILE_COUNT; t++)
+        for (int y = 0; y < 3; y++)
+            for (int x = 0; x < 4; x++) smalltiles[t * 12 + y * 4 + x] = tiles[(long)t * 256 + (y * 5 + 3) * 16 + (x < 3 ? x * 5 + 3 : 15)];
+}
+
 void map_free(void)
 {
     if (smalltiles) { FreeVec(smalltiles); smalltiles = NULL; }
@@ -63,6 +72,21 @@ static void put_tile(int col, int row, int tile)
     const UBYTE *src = smalltiles + tile * 12;
     UBYTE *dst = mapbuf + row * MAP_PX * MV_W + col * MAP_PX;
     for (int y = 0; y < 3; y++, src += 4, dst += MV_W) { dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; }
+}
+
+/* the terrain of Map for the New City window: px x px pixels per tile (1..3) from the small tiles */
+void map_preview(UBYTE *buf, int stride, int px) { map_preview_of(&Map[0][0], buf, stride, px); }
+
+void map_preview_of(const short *m, UBYTE *buf, int stride, int px)
+{
+    for (int col = 0; col < WORLD_X; col++)
+        for (int row = 0; row < WORLD_Y; row++) {
+            unsigned tile = (unsigned short)m[col * WORLD_Y + row] & LOMASK;
+            UBYTE *dst = buf + row * px * stride + col * px;
+            if (tile >= TILE_COUNT) tile -= TILE_COUNT;
+            for (int y = 0; y < px; y++, dst += stride)
+                for (int x = 0; x < px; x++) dst[x] = smalltiles ? smalltiles[tile * 12 + y * 4 + x] : 0;
+        }
 }
 
 static void fill3(int col, int row, UBYTE pen)

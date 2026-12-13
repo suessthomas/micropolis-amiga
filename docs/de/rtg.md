@@ -60,6 +60,13 @@ Diese Grenze lag zuerst bei 200, und die Kalibrierung wurde bei Städten mit vie
 Bild hatte etwa 230 geänderte Felder. Die Kachelanimation bekam einen eigenen, ruhigeren Takt (siehe
 [timing.md](timing.md)), und die Grenze wurde auf 600 angehoben.
 
+Auf RTG sendet eine dritte Phase mit `WritePixelArray` ein Rechteck pro Bild (`MERGE=40`: die unveränderten Felder
+zwischen den geänderten gehen mit). Das gewinnt, wo ein Aufruf viel und ein Pixel wenig kostet. Die IndiECS am A500
+(68030/40, 768x576, 8 Bit) braucht etwa 700 us pro Aufruf, aber nur 65-73 ns pro Pixel: ein Rechteck kostete dort 157 us
+pro geändertem Feld statt 500-765 us Feld für Feld. Dabei muss der Bildpuffer jeden Scrollschritt mitmachen (siehe unten),
++20 ms pro Schritt bei 640x480 auf einem emulierten 68030/25; deshalb nimmt das Spiel diesen Weg nur, wenn er höchstens
+die halbe Zeit pro Feld des besten anderen Wegs braucht. Ein Tooltype `MERGE=` lässt diese Phase weg.
+
 Die Tooltypes `BLIT=atlas` und `BLIT=wpa` wählen von Hand. Hat die Karte keinen Platz für den Atlas, legt Picasso96 die
 Bitmap womöglich ins Fast-RAM; dann bringt sie nichts, und das Log sagt, wo sie liegt.
 

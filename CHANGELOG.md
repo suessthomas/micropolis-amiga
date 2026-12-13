@@ -2,6 +2,133 @@
 
 Older versions: see the release notes on GitHub (v0.1 to v0.8.1).
 
+## 0.8.40 (13 December 2026)
+
+### Added
+- `BLIT=auto` on RTG screens measures a third way: WritePixelArray with all changed cells of a picture sent as one
+  rectangle (the unchanged cells between them go along, as with `MERGE=40`). It is taken only when it needs at most half
+  the time per changed cell of the best other way, because the frame buffer must then follow every scroll step (+20 ms
+  a step at 640x480 on an emulated 68030/25). For cards where a call costs much and a pixel little: the IndiECS on an
+  A500 (68030/40, 768x576, 8 bit) needs about 700 us per call but 65-73 ns per pixel; there one rectangle took 157 us
+  per changed cell against 500-765 us, and sending a picture 27-40 ms instead of 66-108 ms. A `MERGE=` tooltype
+  leaves the measuring of this way out.
+- Display > Manage graphics sets > "Delete graphics set...": a list of the imported and own sets (the original
+  Micropolis graphics set is built into the game, not in the list and cannot be deleted); the chosen one (both versions of an ECS/AGA pair) is removed from the drawer
+  gfx after asking. If it was in use, Micropolis is used again; otherwise the set in use stays. Test option
+  delset=FILE.
+- Test option `blittest` (ToolType BLITTEST, turns the log on): after the third picture, a 128 x 128 block is copied
+  20 times inside the screen, filled, sent from fast RAM and put together from 64 atlas tiles; the times and where
+  P96 keeps the screen and the atlas go into the log. Shows whether a graphics card copies by itself (its own blitter).
+  It also sends the block as 64 single tiles and works out the fixed cost of one call and the cost of a pixel.
+- The log tells once more where P96 keeps the tile atlas after BLIT=auto has used it for its measurement.
+- Graphics sets of the original Amiga SimCity: Display > Manage graphics sets > "Import from SimCity disk..." reads the disks
+  "SimCity Graphics Set 1 & 2" (Ancient Asia, Medieval Times, Wild West, Future USA, Future Europe, Moon Colony, and
+  the original graphics of the game on both disks). Choose any file on a disk (the requester opens on an inserted
+  "Ancient Cities" or "Future Cities" disk with file1.dat filled in; afterwards it reminds of the other disk); all its
+  sets are unpacked (the files are XOR-coded and LZSS-packed) and stored as PROGDIR:gfx/<name>.mts (about 125 KB
+  each). The same submenu switches between them and Micropolis while the game runs (tiles, colours, overview map,
+  atlas; 16 colour screens choose their colours again); the choice is remembered (TILESET=). The sets have 8x8 pixel
+  tiles in 64 colours (Extra Half-Brite) in the order of the Micropolis tile numbers; they are shown doubled, in
+  palette entries 128-191, without surf and wind. The sets bring their own moving objects too, imported with them and
+  drawn doubled in place of the Micropolis ones: plane, helicopter, ship, monster, tornado, explosion and train (Moon
+  Colony: space shuttle, small spacecraft, worm, hover boat, meteor shower, capsule; Medieval Times: dragon, witch,
+  galleon, ogre, horse cart ...). Trains of Ancient Asia, Medieval Times and Wild West have pictures for all 8
+  directions; the drawing chooses them from the direction of travel the core already keeps (no change to the
+  simulation). The bus stays the Micropolis one, and so does the monster of the original graphics, which have none.
+  Sets imported by a test version without objects keep working with the Micropolis objects; import them again to get
+  theirs. Their 14 tool icons (22x20) are imported too, enlarged to 33x30 (every new pixel the average of the old ones
+  it covers, then the nearest colour of the set); Display > Graphics set > "Tool icons of the set" shows them in the
+  grid of the uniform icons (preferences SETICONS=, off by default). The chosen tool is drawn pressed in (shifted,
+  darker edge). The old game had one power plant icon (it asked for coal or nuclear); the nuclear plant gets an icon
+  made at import: the frame of the set's power plant icon around the set's nuclear plant from its 4x4 tiles. Query,
+  chalk and eraser have no icon in the sets: they get the Micropolis symbol in the set's style, made when the set is
+  loaded (the frame of its power plant icon, inside per row the most common colour of all its icons - sky, horizon,
+  ground - and the symbol in the set's colours with a shadow; res/setglyphs.bin). Micropolis ships none of these graphics. New
+  test options: importset=PATH, tileset=NAME, shot.
+- Graphics sets of your own with 16 x 16 tiles, painted in Deluxe Paint, Personal Paint or the like. Display > Manage
+  graphics sets > "Save tile template for AGA/RTG..." and "... for ECS..." write the 960 tiles of the set in use as an IFF ILBM
+  picture (ByteRun1) to paint on: 512 x 816 pixels, tiles of 16 x 16 on a 16 pixel grid; buildings of several tiles
+  stand together as on the map (one free tile apart), terrain, roads, rails, small houses and animation pieces run in
+  rows of 32 (tileset_tpl_layout in tileset.c, also for reading it back).
+  - AGA/RTG: 6 planes, 64 colours as Extra Half-Brite (32 free + 32 at half brightness), so it can be painted on any
+    Amiga; the Micropolis tiles (15 colours) get 16 shades to paint with as colours 16..31. A painted set with 64 free
+    colours keeps them (no EHB).
+  - ECS: 4 planes, 16 colours: the 4 a 16 colour screen keeps for the user interface (black, grey, white, bar blue)
+    and 12 free (a set with more colours is reduced to them). ECS/OCS cannot show EHB in the HiRes the game needs, so
+    this is what such a screen shows.
+  "Read painted template..." makes a graphics set of a painted template (IFF ILBM, 512 pixels wide and the template's
+  height, up to 64 colours - 7 or 8 planes are taken when no tile uses a colour above 63 -, packed or not, a mask plane
+  is skipped, EHB pictures with 32 colours get the other 32 at half brightness). The set is named after the file ("My
+  Town_tiles.iff" -> "My Town", "_ecs" is dropped too), saved as gfx/<name>.mts (format MTS3: tiles 16 x 16, no objects
+  yet) or, from a template with 16 colours or fewer, gfx/<name>_ECS.mts (MTSE); asked before an existing set is
+  replaced, chosen at once. Two files with the same name are one set in the menu (a modder can deliver a pair): a 16
+  colour screen loads the ECS version, all other screens the other one; a single version is used everywhere. A 16 colour
+  screen takes the 16 colours of an ECS version as they are instead of choosing its own. Checked in FS-UAE: round trip
+  of the Micropolis tiles and of a graphics set pixel for pixel, the ECS template shows Micropolis in the same colours,
+  the pair loads the ECS version on ECS and the other on RTG, the ECS screen has exactly the set's 16 colours. New file
+  src/amiga/iff_ilbm.c; test options template=PATH, template16=PATH, templatein=PATH.
+- New City (Project menu and start menu) opens a window instead of making a random map at once: the name of the city
+  (shown in the status line; the save requester suggests it as the file name), the difficulty, and a preview of the
+  terrain with its settings (trees, lakes, rivers, island: Random as before or a fixed amount; remembered in the
+  preferences as TERRAIN=). "New terrain" makes a map with the settings, "Use this map" starts the city on exactly the
+  map shown, Cancel keeps the current city (from the start menu: back to the start menu). A GadTools window, as planned for
+  the dialogs. Saving a new or scenario city without a file name now suggests the city's name.
+- The bulldozer rumbles again as in the original: when the mouse button goes down and for each field it clears (at
+  most once per 0.35 s, a little longer than the sound, so one rumble never cuts off or overlaps the last one; that
+  crackled). Silent with sound switched off and at "Pause".
+
+### Fixed
+- **A saved city starts with its own speed:** the city file has always held the speed (as in the original), and
+  "Load City" used it, but at program start the city was set to medium. Now the start uses it too; a city saved paused
+  starts at medium. The turtle is kept as well: a mark in a free place of the file, behind the original's values
+  (other versions ignore it; the simulation is unchanged). The unused SPEED= line of the preferences is gone.
+
+### Changed
+- The menus are tidied up. Options holds Game (Auto Bulldoze, Auto Budget, Disasters, the level), Messages (in the
+  status line, as windows, jump to events), Sound options, Language and At program start (show the start menu, ask
+  for the screen mode). The new menu Display (where Scenarios was) holds Graphics set (the sets and the set's tool
+  icons), Manage graphics sets (import from the SimCity disks, the tile templates, delete), City animation, World animation
+  and Classic tool icons. German: "Gezeichnete Vorlage einlesen...". The menu bar is 546 pixels wide in German
+  (640 available).
+- The menu "Scenarios" is gone: Project > "Play scenario..." (between "About Micropolis..." and "New City") and
+  "Scenario..." in the start menu open a GadTools window with all eight scenarios, four in a row: the year, a small
+  picture of the map (read from its res/snro file, the running city is not touched; twice as large when the screen has
+  room) and a button with the city's name; a click on the button or the picture, or the keys 1..8, start it, Cancel or
+  Esc go back. Without GadTools the old requesters remain. New test option scentest.
+- The R C I demand bars look raised: lighter on the left and top, darker on the right (and at the bottom of a bar
+  below the line). Six new palette entries (200-205); on 16 colour screens they take the nearest of the 16 colours
+  and do not change them.
+- **The tool palette has the grey 3D look of the Workbench**, like the menus, the window frames and the new GadTools
+  windows: a grey panel, every tool icon in a raised frame, the chosen tool and the chosen speed pressed in (instead of
+  the orange button). Name and cost and the demand display sit in dark fields set into the panel. The demand field is
+  as wide as the frames of the icons, with more room above the bars, and R C I are written in the colours of their
+  bars. No new colours: on 16 colour screens the panel uses the four fixed system colours (black,
+  grey, white, dark blue). The classic tool icons and the icons of a graphics set stand on the grey panel, too.
+- **The status bar is grey, too**, with dark fields set into it for the name of the city (as wide as the field of name
+  and cost below it), the last message and, at the right end, the time of day. **Undo and redo moved into it**, as two
+  arrow buttons left of the time, the arrows now in the middle of their buttons (the undo arrow touched the right edge).
+  The bar is 21 instead of 16 pixels high, which is what was left below the map at 640x480: the map shows as many rows
+  as before (28 at 640x480, 30 on a 640x512 chipset screen, 35 at 800x600). At 640 pixels a message has room for 47
+  characters (54 before). The five speed buttons below the demand display are 22 pixels wide now and line up with it.
+  A dark line under the bar and the one left of the map set the map off like the dark fields; right and at the bottom
+  the edge of the screen ends it (a light edge over the map's last pixel column made scrolling 14 to 38 % slower on an
+  emulated 68030, so there is none). The message field starts right above that left line, and the name field of the
+  tool palette starts on the dark line, so the edges run on without a step.
+- "About Micropolis" names the authors of the Amiga version, Jörg Müller and Thomas Süß, next to Will Wright (original
+  design) and Don Hopkins (Unix version). The blank line under the build line is gone so the box still holds everything.
+- Chipset screens start faster: the tile atlas in chip RAM is written with our own chunky-to-planar conversion instead
+  of WriteChunkyPixels. In WinUAE (A3000, PAL HiRes Interlace, 16 colours) the screen stayed black for 5.4 s while the
+  atlas was made; emulated 68030/25: ECS 1.6 -> 0.84 s, AGA 1.2 -> 0.4 s. The atlas is made 16 rows at a time in a 2 KB
+  buffer in fast RAM and copied into chip RAM in longs (half the chip RAM accesses, which wait long on a 16 colour HiRes
+  screen): ECS 1.0 -> 0.65 s, AGA unchanged. The DEBUG log gives every line up to the first picture the time since the
+  start (ms), also the steps of the atlas.
+- Importing a graphics set disk is about three times faster (emulated 68030/25: 36 -> 12.5 s per disk) with the same
+  result: the colours of the tool icons are found with a table of squares, a shortcut for one-colour areas and a small
+  cache (6.4 -> 1.3 s per set); bitplanes become pixels 8 at a time; SIM.DAT and BASE.DAT are no longer unpacked, and the
+  second part of the original only once. The DEBUG log gives the time of every import step.
+- The build revision gets a "+" only for uncommitted changes to the program's files, not for stray untracked files (the
+  "a5b48dd+" in 0.8.30 came from a leftover log file; the code was that commit).
+
 ## 0.8.30 (5 December 2026)
 
 Why a new release: Micropolis now draws much faster without a graphics card (AGA and ECS) and no longer flickers there

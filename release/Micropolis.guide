@@ -35,8 +35,8 @@
   4. Open the budget (menu Windows/Budget) to set taxes and funding.
 
   Speed: keys 0 (pause), 1 (turtle), 2 (slow), 3 (medium), 4 (fast), the
-  Speed menu, or the five small buttons below the R C I bars (with undo and
-  redo). A game year takes 10 minutes as a turtle, 120 s slow, 60 s medium
+  Speed menu, or the five small buttons below the R C I bars (undo and redo
+  are the two arrow buttons in the status bar, left of the time). A game year takes 10 minutes as a turtle, 120 s slow, 60 s medium
   and 20 s fast, the same on every Amiga that is fast enough. The turtle is
   for exhibitions and club days where the city runs all day. At Pause the game is
   silent: the ambient sounds fade out and no effects play.
@@ -57,7 +57,7 @@
   Eraser  removes the chalk lines you touch
 
   Roads and wires over water are built as bridges and cost more.
-  Auto Bulldoze (menu Options) clears rubble automatically.
+  Auto Bulldoze (menu Options > Game) clears rubble automatically.
 @endnode
 
 @node KEYS "Keyboard and mouse"
@@ -95,22 +95,65 @@
              (Load also imports cities of the original SimCity for the Amiga
              and the Atari ST, files without an extension; they are saved as a
              new .cty file)
-  Speed      pause / turtle / slow / medium / fast
-  Options    auto bulldoze, auto budget, disasters, auto goto, city animation,
-             world animation, messages, message windows, sound options (window with the
-             switches, volume sliders and the output: system or AHI), ask screen mode
-  Level      Easy / Medium / Hard (start funds of a new city)
-  Language   Automatic (system setting) / English / Deutsch / Polski (next start)
+             New City opens a window: the name of the city (the save
+             requester suggests it as the file name), the difficulty and a
+             preview of the terrain, and the terrain settings trees, lakes,
+             rivers and island (Random or a fixed amount; remembered).
+             "New terrain" makes a map with these settings, "Use this map"
+             starts the city on the map shown.
+  Speed      pause / turtle / slow / medium / fast; a saved city keeps its
+             speed (saved paused: it starts at medium)
+  Options    Game: auto bulldoze, auto budget, disasters and the level Easy /
+             Medium / Hard (start funds of a new city). Messages: in the
+             status line, as windows, jump to events. Sound options (window
+             with the switches, volume sliders and the output: system or
+             AHI). Language: Automatic (system setting) / English / Deutsch /
+             Polski (next start). At program start: show the start menu, ask
+             for the screen mode.
+  Display    city animation, world animation, classic tool icons, and:
+  Graphics set  Micropolis, or a set imported from the disks "SimCity
+             Graphics Set 1 & 2" of the original Amiga SimCity (Ancient Asia,
+             Medieval Times, Wild West, Future USA, Future Europe, Moon Colony
+             and the original graphics). "Import from SimCity disk...": choose
+             any file on such a disk (e.g. file1.dat); all sets on it are
+             copied to the drawer gfx. Import each of the two disks once. The 8 x 8 pixel tiles are shown doubled;
+             no surf and wind with these sets. Planes, helicopters, ships,
+             trains, monster, tornado and explosions come from the set too
+             (only the bus stays). "Tool icons of the set": the set's own
+             tool icons (query, chalk and eraser get theirs in the style of the set). Micropolis does not contain
+             them: you need your own disks.
+             Manage graphics sets (menu Display): "Save tile template for AGA/RTG..." writes
+             the tiles of the set in use as an IFF picture to paint on (512
+             pixels wide, tiles of 16 x 16 pixels: use a 16 x 16 grid), 64
+             colours as Extra Half-Brite, paintable on every Amiga. "...
+             for ECS..." writes it with 16 colours, what ECS shows in the
+             game: keep the first 4 (black, grey, white, dark blue) for the
+             windows and menus.
+             Buildings of several tiles stand together as on the map, one
+             free tile apart; terrain, roads, rails and small pieces run
+             in rows. "Read painted template..." makes a graphics set of
+             a painted template: it gets the name of the file ("My
+             Town_tiles.iff" becomes "My Town") and is chosen at once. The
+             picture must keep the size of the template (512 x 816) and
+             may use up to 64 colours; leave the free places between the
+             buildings as they are, they are not read. A set read from an
+             ECS template and one from an AGA/RTG template with the same
+             name are one set: ECS screens use the 16 colour version,
+             the others the 64 colour one. "Delete graphics set..."
+             shows a list of the sets: the one picked is removed (both
+             versions of a pair) from the drawer gfx, after asking. If it
+             was in use, Micropolis is used again. The original
+             Micropolis graphics set is built into the game, is not in
+             the list and cannot be deleted.
   Windows    budget, evaluation, graphs, map
   Map        overlays: power, traffic, pollution, crime, land value ...
   Disasters  fire, flood, tornado, earthquake, monster, meltdown
-  Scenarios  historic cities with a story and a goal
 @endnode
 
 @node ANIMATION "Animation"
 @toc MAIN
 
-  Options/City animation switches the animated tiles of the city: the traffic
+  Display/City animation switches the animated tiles of the city: the traffic
   on the roads, smoke, water, fire and explosions. The cars are part of the road
   tiles, not vehicles of their own: with the animation off, a road only changes
   its picture when the simulation finds more or less traffic there, so the
@@ -118,7 +161,7 @@
   as in the original game, because they belong to the simulation (train and
   plane crashes, the helicopter's traffic reports).
 
-  Options/World animation switches the surf along the coasts (waves that roll
+  Display/World animation switches the surf along the coasts (waves that roll
   in and run back) and the gusts of wind that pass over woods. Both are
   separate so that a slow machine can do without the second.
 @endnode
@@ -138,6 +181,9 @@
   bombing), Bern 1965 (traffic), Tokyo 1957 (monster), Detroit 1972
   (crime), Boston 2010 (nuclear meltdown), Rio de Janeiro 2047 (flood).
   Each has a time limit and a goal; the story is shown when it starts.
+  Project > "Play scenario..." (and "Scenario..." in the start menu)
+  shows all eight with a small picture of the map; a click on the
+  picture or the button below it starts one.
 @endnode
 
 @node SETTINGS "Screen mode and settings"
@@ -146,7 +192,7 @@
   At start a screen mode requester lists the usable modes: RTG modes
   (640x480 up to 800x600) and, without a graphics card, the Amiga chipset
   modes (AGA 256 colours, OCS/ECS 16 colours; from 640x400, e.g. PAL:High
-  Res Laced). You can choose "always use it"; Options/Ask for screen mode
+  Res Laced). You can choose "always use it"; Options/At program start/Ask for screen mode
   at start turns the question on again.
 
   Settings are stored in ENVARC:Micropolis.prefs. ToolTypes of the icon:
@@ -161,7 +207,7 @@
   For a faster picture: with Picasso96 set AsyncBlits (in P96Prefs, or
   ENVARC:Picasso96/AsyncBlits = Yes), about 15-20 % faster on a ZZ9000.
   Prefer an 8 bit screen mode: on an Indivision ECS V4 a 16 bit mode takes
-  almost twice as long. On a slow machine Options/City animation off saves
+  almost twice as long. On a slow machine Display/City animation off saves
   the most work.
 @endnode
 

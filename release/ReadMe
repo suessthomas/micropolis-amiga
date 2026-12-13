@@ -57,11 +57,11 @@ To choose by hand:
   MERGE=0                 a rectangle may include this many unchanged tiles to save a blit (-1 = off)
 Faster picture: with Picasso96 set AsyncBlits (P96Prefs, or ENVARC:Picasso96/AsyncBlits = Yes), about
 15-20 % on a ZZ9000; prefer an 8 bit screen mode (on an Indivision ECS V4 16 bit takes almost twice as
-long); on a slow machine switch off Options/City animation.
+long); on a slow machine switch off Display/City animation.
 
 SCREEN MODE: by default Micropolis asks for the screen mode (RTG or chipset) at every start (screen mode requester, then
 "Always use this screen mode? - Always use it / Ask me next time"). "Always use it" saves the mode in
-ENVARC:Micropolis.prefs; the menu Options/Ask for screen mode at start switches the question on again.
+ENVARC:Micropolis.prefs; the menu Options/At program start/Ask for screen mode switches the question on again.
 SIZE= (ToolType or argument) skips the question; the argument ASK forces it once.
 Startup problems (no suitable screen mode, missing data) are reported in a requester.
 On AGA the picture has 256 colours; on OCS/ECS the game colours are reduced to a fixed palette of 16.
@@ -88,24 +88,34 @@ Scroll         W A S D, mouse wheel, mouse at the screen edge; in the overview m
 Menus          right mouse button
 Speed          0 pause, 1 turtle, 2 slow, 3 medium, 4 fast (also with Amiga) (or menu Speed, or the five small buttons below the R C I bars);
                a game year takes 10 min / 120 s / 60 s / 20 s on every Amiga that is fast enough. At Pause the game is silent
-Undo / Redo    Amiga+U / Amiga+Z (menu Project) or the two small buttons below the R C I bars: the last 5 building actions, with the money they cost
+Undo / Redo    Amiga+U / Amiga+Z (menu Project) or the two arrow buttons in the status bar, left of the time: the last 5 building actions, with the money they cost
 Budget         menu Windows/Budget (Continue or Cancel)
 Evaluation     menu Windows/Evaluation (opinion, problems, score)
 Graphs         menu Windows/Graphs (6 histories, 10 or 120 years)
 Overview map   menu Windows/Map opens the map window, Map/Next overlay cycles (14 overlays); click/drag in it to scroll
 Tool keys      b bulldozer, r road, p park, t wire, x rail, z query (as in the original); cheat words work too
-Start          at launch you choose: New city, Load city, Scenario or the default city (Options/Start menu at launch;
+Start          at launch you choose: New city, Load city, Scenario or the default city (Options/At program start/Show start menu;
                not when a city is given with CITY= or on the command line)
-Tool icons     uniform 32x32 set by default; Options/Classic tool icons switches to the original pictures
+Tool icons     uniform 32x32 set by default; Display/Classic tool icons switches to the original pictures
+Graphics sets  Display/Graphics set: import the sets of the original "SimCity Graphics Set 1 & 2" disks (your own
+               disks; Micropolis does not contain them) and switch between them and Micropolis at once; the sets
+               bring their own vehicles, monster, tornado and explosion; "Tool icons of the set" uses their tool icons
+               "Save tile template for AGA/RTG..." (64 colours, EHB) or "... for ECS..." (16 colours) writes the
+               tiles as an IFF picture to paint on (16x16 tiles, buildings together); "Read painted template..."
+               makes a graphics set of your own from it; an ECS and an AGA/RTG version of the same name form a pair;
+               Display/Manage graphics sets/"Delete graphics set..." picks a set from a list and removes it (both
+               versions) from the drawer gfx; the original Micropolis graphics set (built into the game) cannot be deleted
+New city       a window with the city's name (suggested when saving), the difficulty and a preview of the terrain;
+               settings trees, lakes, rivers, island; "New terrain" makes a map with them; "Use this map" starts the city
 Level          menu Level: Easy/Medium/Hard (start funds of a new city, saved in the preferences)
 Ambient sounds quiet sea / city / nature loops that follow the visible part of the map (Options > Sound options)
-Options        Auto Goto, City animation, World animation, Messages, Message windows can be switched off; sound switches, volume sliders, the output (system sound or AHI, units 0 to 3) and "Speak tool names" (off by default) are in Options > Sound options
-Animation      Options/City animation: the animated tiles (traffic, smoke, water, fire); trains, planes, ships and
-               the helicopter keep moving, as in the original. Options/World animation: the surf along the coasts and
+Options        Game (Auto Bulldoze, Auto Budget, Disasters, Level), Messages (status line, windows, jump to events), Language, At program start; Display: City animation, World animation, Classic tool icons, Graphics set, Manage graphics sets; sound switches, volume sliders, the output (system sound or AHI, units 0 to 3) and "Speak tool names" (off by default) are in Options > Sound options
+Animation      Display/City animation: the animated tiles (traffic, smoke, water, fire); trains, planes, ships and
+               the helicopter keep moving, as in the original. Display/World animation: the surf along the coasts and
                the gusts of wind over woods
-Scenarios      menu Scenarios: 8 historic disasters/challenges with story and goal
+Scenarios      Project/Play scenario: 8 historic disasters/challenges with story and goal, chosen by a picture of the map
 Help           Help key, or menu Project/Help (Micropolis.guide, AmigaGuide)
-Preferences    screen mode, options, speed, level and window positions are remembered (ENVARC:Micropolis.prefs)
+Preferences    screen mode, options, level and window positions are remembered (ENVARC:Micropolis.prefs); the speed is saved with each city
 Language       menu Language: automatic (system locale), English, Deutsch, Polski (from the next start);
                lang=deutsch on the command line or ToolType LANGUAGE=. Translations: Catalogs drawer.
                German and Polish are machine translations and still need native review (l10n/*.ct in the source).

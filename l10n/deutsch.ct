@@ -214,6 +214,9 @@ Hilfe...
 S_27F418AD
 Über Micropolis...
 ; About Micropolis...
+S_4B16CD97
+Szenario spielen...
+; Play scenario...
 S_14B6753C
 Neue Stadt
 ; New City
@@ -229,39 +232,15 @@ Stadt speichern unter...
 S_47B3D356
 Beenden
 ; Quit
-S_2BFE5074
-Szenarien
-; Scenarios
-S_08D1E631
-Dullsville 1900
-; Dullsville 1900
-S_615E2E2D
-San Francisco 1906
-; San Francisco 1906
-S_0D1D8A4B
-Hamburg 1944
-; Hamburg 1944
-S_001FB7AF
-Bern 1965
-; Bern 1965
-S_6A603865
-Tokio 1957
-; Tokyo 1957
-S_4563F1B3
-Detroit 1972
-; Detroit 1972
-S_6C7A3A17
-Boston 2010
-; Boston 2010
-S_43862A0F
-Rio de Janeiro 2047
-; Rio de Janeiro 2047
 S_0A6B8020
 Tempo
 ; Speed
 S_353E0D45
 Optionen
 ; Options
+S_42762327
+Spiel
+; Game
 S_366E525F
 Auto-Abriss
 ; Auto Bulldoze
@@ -271,36 +250,6 @@ Auto-Haushalt
 S_6C7CAA7F
 Katastrophen
 ; Disasters
-S_5F6C2B90
-Toneinstellungen...
-; Sound options...
-S_12929962
-Auto-Sprung (zu Ereignissen)
-; Auto Goto (jump to events)
-S_23466D04
-Animation Stadt
-; City animation
-S_04251D81
-Animation Welt
-; World animation
-S_78611FD5
-Meldungen
-; Messages
-S_4732F292
-Startmenü beim Start
-; Start menu at launch
-S_3539FD2D
-Klassische Werkzeug-Icons
-; Classic tool icons
-S_6830CC79
-Meldungsfenster
-; Message windows
-S_7E7E05E7
-Bildschirmmodus beim Start fragen
-; Ask for screen mode at start
-S_4155597D
-Stufe
-; Level
 S_5956FF2E
 Leicht (Start: $20.000)
 ; Easy ($20,000 start)
@@ -310,12 +259,72 @@ Mittel (Start: $10.000)
 S_4E82FB66
 Schwer (Start: $5.000)
 ; Hard ($5,000 start)
+S_78611FD5
+Meldungen
+; Messages
+S_54D5B965
+In der Statuszeile
+; In the status line
+S_6FAF753C
+Als Fenster
+; As windows
+S_6C2A43D3
+Zu Ereignissen springen
+; Jump to events
+S_5F6C2B90
+Toneinstellungen...
+; Sound options...
 S_1A73DB9B
 Sprache
 ; Language
 S_23144534
 Automatisch (Systemeinstellung)
 ; Automatic (system setting)
+S_634E2620
+Beim Programmstart
+; At program start
+S_42399BCF
+Startmenü zeigen
+; Show start menu
+S_081A299E
+Bildschirmmodus fragen
+; Ask for screen mode
+S_5A05D9B5
+Darstellung
+; Display
+S_626D0298
+Grafiksatz
+; Graphics set
+S_3061CCF9
+Werkzeug-Symbole des Satzes
+; Tool icons of the set
+S_0B2F9800
+Grafiksätze verwalten
+; Manage graphics sets
+S_53F060DD
+Von SimCity-Diskette importieren...
+; Import from SimCity disk...
+S_1F1CB114
+Kachel-Vorlage für AGA/RTG speichern...
+; Save tile template for AGA/RTG...
+S_5E42499E
+Kachel-Vorlage für ECS speichern...
+; Save tile template for ECS...
+S_1E738C84
+Gezeichnete Vorlage einlesen...
+; Read painted template...
+S_64A1E5D3
+Grafiksatz löschen...
+; Delete graphics set...
+S_23466D04
+Animation Stadt
+; City animation
+S_04251D81
+Animation Welt
+; World animation
+S_3539FD2D
+Klassische Werkzeug-Symbole
+; Classic tool icons
 S_0640028A
 Fenster
 ; Windows
@@ -355,6 +364,36 @@ Monster
 S_3F5A82CB
 Kernschmelze
 ; Meltdown
+S_2651E7F4
+Die Datei kann nicht gelesen werden.
+; The file cannot be read.
+S_4099D126
+Das ist kein IFF-Bild.
+; This is not an IFF picture.
+S_62B0F610
+Das Bild hat nicht die Größe der Vorlage\n(512 Pixel breit, 816 hoch).
+; The picture does not have the size of the template\n(512 pixels wide, 816 high).
+S_4D84ED96
+Das Bild kann nicht gelesen werden\n(höchstens 8 Bitplanes, ByteRun1 oder ungepackt).
+; The picture cannot be read\n(at most 8 planes, ByteRun1 or not packed).
+S_5340823D
+Die Kacheln benutzen mehr als 64 Farben.
+; The tiles use more than 64 colours.
+S_29AEB7F9
+Not enough memory.
+; Not enough memory.
+S_4322CD71
+Der Grafiksatz konnte nicht gespeichert werden.
+; The graphics set could not be saved.
+S_1AC880D3
+Der Grafiksatz kann nicht gelesen werden.
+; The graphics set cannot be read.
+S_380AC7F3
+Die Kacheln können nicht gelesen werden.
+; The tiles cannot be read.
+S_1F9344AE
+Die Vorlage konnte nicht gespeichert werden.
+; The template could not be saved.
 S_4766D2E4
 Stadt laden
 ; Load City
@@ -391,9 +430,12 @@ CPU %s, %s
 S_35613FE2
 Speicher: %ld KB Chip, %ld KB Fast frei
 ; Memory: %ld KB Chip, %ld KB Fast free
-S_2020BA3C
-Simulation und Grafik von Micropolis, dem quelloffenen SimCity (GPL v3, (c) Electronic Arts). Originalentwurf Will Wright, Unix-Version Don Hopkins.
-; Simulation and graphics from Micropolis, the open-source SimCity (GPL v3, (c) Electronic Arts). Original design Will Wright, Unix version Don Hopkins.
+S_40B68A7F
+Simulation und Grafik von Micropolis, dem Open-Source SimCity (GPL v3, (c) Electronic Arts).
+; Simulation and graphics from Micropolis, the open-source SimCity (GPL v3, (c) Electronic Arts).
+S_749A852D
+Originalentwurf Will Wright, Unix-Version Don Hopkins, Amiga-Version %s.
+; Original design Will Wright, Unix version Don Hopkins, Amiga version %s.
 S_3B7368AE
 Übersetzungen: siehe Kataloge im Ordner Catalogs.
 ; Translations: see the catalogs in the Catalogs drawer.
@@ -427,6 +469,51 @@ Die Sprache ändert sich beim nächsten Start von Micropolis.
 S_05E4B82F
 OK
 ; OK
+S_1CECDB52
+Grafiksatz: %s
+; Graphics set: %s
+S_6103EA5E
+SimCity-Grafikdiskette: beliebige Datei (z. B. file1.dat)
+; SimCity graphics disk: any file (e.g. file1.dat)
+S_53BB5CF1
+%d Grafiksätze importiert:\n%s\n\nAuswahl unter Optionen > Grafiksatz.
+; Imported %d graphics sets:\n%s\n\nChoose one in Options > Graphics set.
+S_4AE9CABE
+Die andere Diskette ("Ancient Cities" oder "Future Cities")\nhat drei weitere Sätze: genauso importieren.
+; The other disk ("Ancient Cities" or "Future Cities")\nhas three more sets: import it the same way.
+S_51D21EF1
+Neben dieser Datei wurde kein Grafiksatz gefunden.\nBitte eine Datei auf der Diskette "SimCity Graphics Set"\nwählen (z. B. file1.dat).
+; No graphics set was found next to this file.\nChoose a file on the disk "SimCity Graphics Set"\n(e.g. file1.dat).
+S_2BFA7FCE
+Kachel-Vorlage speichern
+; Save tile template
+S_7845076A
+Vorlage gespeichert: %s
+; Template saved: %s
+S_32BA7E50
+Den Grafiksatz "%s" löschen\n(seine ECS- und seine AGA/RTG-Fassung)?\nDas lässt sich nicht rückgängig machen.
+; Delete the graphics set "%s"\n(its ECS and its AGA/RTG version)?\nThis cannot be undone.
+S_2F0B0CC8
+Den Grafiksatz "%s" löschen?\nDas lässt sich nicht rückgängig machen.
+; Delete the graphics set "%s"?\nThis cannot be undone.
+S_2FA30190
+Löschen|Abbrechen
+; Delete|Cancel
+S_698484AF
+Grafiksatz gelöscht: %s
+; Graphics set deleted: %s
+S_714C1712
+Grafiksatz %s konnte nicht gelöscht werden
+; Could not delete the graphics set %s
+S_57FB6F66
+Gezeichnete Vorlage einlesen
+; Read painted template
+S_391C8D15
+Ein Grafiksatz "%s" existiert schon.\nErsetzen?
+; A graphics set "%s" exists already.\nReplace it?
+S_481BF963
+Ersetzen|Abbrechen
+; Replace|Cancel
 S_6D5268E7
 Stufe: %s
 ; Level: %s
@@ -448,21 +535,57 @@ Rückgängig: %d Felder
 S_4C1563FA
 Wiederholt: %d Felder
 ; Redone: %d tiles
-S_7E6206A1
-Neue Stadt erzeugt.
-; New city generated.
 S_2BCF1D35
 Der Bildschirmmodus wird beim nächsten Start gefragt.
 ; The screen mode will be asked at the next start.
 S_7BC0ABC0
 Dieser Bildschirmmodus wird ab jetzt verwendet.
 ; This screen mode is used from now on.
+S_7E6206A1
+Neue Stadt erzeugt.
+; New city generated.
+S_431B2FF7
+Grafiksatz löschen
+; Delete graphics set
+S_7D8A3FE0
+Welchen Grafiksatz löschen?
+; Which graphics set to delete?
+S_399DE878
+Löschen...
+; Delete...
+S_091F1751
+Neustadt
+; Newtown
 S_54B969C7
 Micropolis beenden?\nDie Stadt wurde seit dem letzten Speichern verändert.
 ; Quit Micropolis?\nThe city has changed since it was last saved.
 S_2D384CE7
 Speichern und beenden|Beenden|Abbrechen
 ; Save and quit|Quit|Cancel
+S_08D1E631
+Dullsville 1900
+; Dullsville 1900
+S_615E2E2D
+San Francisco 1906
+; San Francisco 1906
+S_0D1D8A4B
+Hamburg 1944
+; Hamburg 1944
+S_001FB7AF
+Bern 1965
+; Bern 1965
+S_6A603865
+Tokio 1957
+; Tokyo 1957
+S_4563F1B3
+Detroit 1972
+; Detroit 1972
+S_6C7A3A17
+Boston 2010
+; Boston 2010
+S_43862A0F
+Rio de Janeiro 2047
+; Rio de Janeiro 2047
 S_5D4CC186
 Weitere...
 ; More...
@@ -544,6 +667,63 @@ Feuerwehr-Abdeckung
 S_175C873F
 Polizei-Abdeckung
 ; Police coverage
+S_4115D182
+Zufall
+; Random
+S_304FF7FB
+Keine
+; None
+S_148D2D99
+Wenige
+; Few
+S_58DE2772
+Normal
+; Normal
+S_4878B9C2
+Viele
+; Many
+S_3EA418B7
+Leicht gewunden
+; Slightly winding
+S_4DB5533B
+Stark gewunden
+; Strongly winding
+S_7E5CE960
+Zufall (1 von 10)
+; Random (1 in 10)
+S_32FF2B29
+Nie
+; Never
+S_2D4BBD04
+Immer
+; Always
+S_2E8F50D8
+Bäume:
+; Trees:
+S_32F5AC17
+Seen:
+; Lakes:
+S_52094CD4
+Flüsse:
+; Rivers:
+S_117D9802
+Insel:
+; Island:
+S_3A556774
+Name:
+; Name:
+S_3C5F481E
+Schwierigkeit:
+; Difficulty:
+S_0632074C
+Neues Gelände
+; New terrain
+S_2FECEFBE
+Diese Karte übernehmen
+; Use this map
+S_066D118B
+Szenario spielen
+; Play scenario
 S_6D0CE0C1
 Ausgabe: AHI Unit %d
 ; Output: AHI unit %d
@@ -604,9 +784,6 @@ Mäßig
 S_4BF01B93
 Gefährlich
 ; Dangerous
-S_304FF7FB
-Keine
-; None
 S_39D577E0
 Stark
 ; Heavy

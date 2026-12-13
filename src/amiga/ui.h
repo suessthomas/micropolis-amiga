@@ -13,6 +13,8 @@
 #define PEN_V_LGREEN 41
 #define PEN_V_LBLUE  42
 #define PEN_GREY     43               /* window gadgets and borders (Workbench look) */
+#define PEN_DEM_HI  200               /* demand bars R C I: lighter edge (3 entries), then darker edge (3), for the 3D look */
+#define PEN_DEM_LO  203
 #define UI_MAPS    1
 #define UI_EDITORS 2
 int  ui_eval(const char *cmd);
@@ -37,6 +39,9 @@ void ClearMes(void);
 void SendMes(int mes);
 void Kick(void);
 void GenerateNewCity(void);
+void GenerateSomeCity(int r);
+int setAnyCityName(char *name);
+int Rand16(void);
 int  SaveCityAs(char *filename);
 void MakeFire(void);
 void MakeFlood(void);
