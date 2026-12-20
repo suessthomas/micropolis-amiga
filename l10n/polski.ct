@@ -4,57 +4,6 @@
 ;
 ; Translation for Micropolis. Keep the %s %d %ld codes and the \n escapes; the comment lines show the English text.
 ;
-S_27F5E460
-B U D Z E T
-; B U D G E T
-S_70CBACA1
-Podatki
-; Taxes collected
-S_765AA5C2
-Przeplyw gotowki
-; Cash flow
-S_1B25B06C
-Poprzednie srodki
-; Previous funds
-S_674B705A
-Obecne srodki
-; Current funds
-S_3BDC6ACC
-Stawka podatku
-; Tax rate
-S_347CFC7A
-Fundusz drog
-; Road fund
-S_5461C904
-Fundusz strazy
-; Fire fund
-S_3DF7955A
-Fundusz policji
-; Police fund
-S_2B43D664
-Dalej
-; Continue
-S_35AFCA3B
-Anuluj
-; Cancel
-S_25D6910C
-Ocena miasta
-; City Evaluation
-S_7A07F7EC
-Opinia: czy burmistrz dobrze sobie radzi?
-; Public opinion: is the mayor doing a good job?
-S_33A43630
-Tak
-; Yes
-S_61E6BE1A
-Nie
-; No
-S_7BECB0B5
-Najwieksze problemy:
-; The worst problems:
-S_79D22930
-Statystyka:
-; Statistics:
 S_671CE5D2
 Ludnosc
 ; Population
@@ -70,12 +19,45 @@ Kategoria
 S_7AF7091D
 Poziom gry
 ; Game level
-S_6461A31A
-Wynik ogolny %s   (zmiana roczna %s)
-; Overall score %s   (annual change %s)
+S_4C482521
+Czy burmistrz dobrze sie sprawuje?
+; Is the mayor doing a good job?
+S_33A43630
+Tak
+; Yes
+S_61E6BE1A
+Nie
+; No
+S_43712AEA
+Zmiana roczna
+; Annual change
+S_0E8B11AD
+Najwieksze problemy
+; The worst problems
+S_56B61F58
+Ankieta
+; Poll
+S_5A4D03D0
+Krytycznosc
+; Strength
+S_1E6FB02A
+Statystyki
+; Statistics
+S_2D2C7A9C
+Wynik ogolny
+; Overall score
 S_4D86ACC3
 Zamknij
 ; Close
+S_25D6910C
+Ocena miasta
+; City Evaluation
+S_2E9CAE4A
+Opinia publiczna
+; Public opinion
+S_77EB0235
+Punkty
+; Score
 S_203DBB55
 Mieszkalne
 ; Residential
@@ -94,15 +76,21 @@ Przestepczosc
 S_5AFA5AF9
 Zanieczysz.
 ; Pollution
+S_4D44A35A
+10 lat
+; 10 years
+S_170C5A4C
+120 lat
+; 120 years
+S_2311E772
+Okres
+; Range
+S_0EFF0845
+Krzywe
+; Curves
 S_4B87DB94
 Wykresy - ostatnie %d lat
 ; History graphs - last %d years
-S_24E5F95C
-10 lat
-; 10 yrs
-S_1A9FF916
-120 lat
-; 120 yrs
 S_7699A471
 Straz pozarna
 ; Fire Station
@@ -175,21 +163,6 @@ Szybko
 S_588F6213
 Koszt: $%d
 ; Cost: $%d
-S_06379167
-Strefa
-; Zone
-S_600D253B
-Gestosc
-; Density
-S_5147F96A
-Wartosc
-; Value
-S_2FB835C6
-Wzrost
-; Growth
-S_31D24F4B
-Zapytanie o strefe
-; Query zone status
 S_2E0ED984
 Komunikat
 ; Message
@@ -202,9 +175,9 @@ Wykresy
 S_27CDC1E8
 Mapa przegladowa
 ; Overview map
-S_4086C042
-Ustawienia dzwieku
-; Sound options
+S_44A7F051
+Mapa
+; Map
 S_7B5FEA5E
 Projekt
 ; Project
@@ -229,75 +202,21 @@ Zapisz miasto
 S_4C833401
 Zapisz miasto jako...
 ; Save City As...
+S_7D35778E
+Ustawienia...
+; Settings...
 S_47B3D356
 Zakoncz
 ; Quit
 S_0A6B8020
 Tempo
 ; Speed
-S_353E0D45
-Opcje
-; Options
-S_42762327
-Gra
-; Game
-S_366E525F
-Auto-burzenie
-; Auto Bulldoze
-S_566DEBE3
-Auto-budzet
-; Auto Budget
-S_6C7CAA7F
-Katastrofy
-; Disasters
-S_5956FF2E
-Latwy (start: $20.000)
-; Easy ($20,000 start)
-S_3E498FFE
-Sredni (start: $10.000)
-; Medium ($10,000 start)
-S_4E82FB66
-Trudny (start: $5.000)
-; Hard ($5,000 start)
-S_78611FD5
-Komunikaty
-; Messages
-S_54D5B965
-W linii stanu
-; In the status line
-S_6FAF753C
-Jako okna
-; As windows
-S_6C2A43D3
-Skok do zdarzen
-; Jump to events
-S_5F6C2B90
-Ustawienia dzwieku...
-; Sound options...
-S_1A73DB9B
-Jezyk
-; Language
-S_23144534
-Automatycznie (ustawienie systemu)
-; Automatic (system setting)
-S_634E2620
-Przy starcie programu
-; At program start
-S_42399BCF
-Pokaz menu startowe
-; Show start menu
-S_081A299E
-Pytaj o tryb ekranu
-; Ask for screen mode
 S_5A05D9B5
 Wyglad
 ; Display
 S_626D0298
 Zestaw grafiki
 ; Graphics set
-S_3061CCF9
-Ikony narzedzi z zestawu
-; Tool icons of the set
 S_0B2F9800
 Zarzadzaj zestawami grafiki
 ; Manage graphics sets
@@ -316,15 +235,6 @@ Wczytaj narysowany szablon...
 S_64A1E5D3
 Usun zestaw grafiki...
 ; Delete graphics set...
-S_23466D04
-Animacja miasta
-; City animation
-S_04251D81
-Animacja swiata
-; World animation
-S_3539FD2D
-Klasyczne ikony narzedzi
-; Classic tool icons
 S_0640028A
 Okna
 ; Windows
@@ -337,15 +247,15 @@ Ocena...
 S_62C2FEF2
 Wykresy...
 ; Graphs...
-S_44A7F051
-Mapa
-; Map
 S_393EFC1E
 Okno mapy wl./wyl.
 ; Map window on/off
 S_7B23CB48
 Nastepny widok
 ; Next overlay
+S_6C7CAA7F
+Katastrofy
+; Disasters
 S_0ED762F9
 Pozar
 ; Fire
@@ -544,6 +454,15 @@ Ten tryb ekranu bedzie uzywany od teraz.
 S_7E6206A1
 Utworzono nowe miasto.
 ; New city generated.
+S_23144534
+Automatycznie (ustawienie systemu)
+; Automatic (system setting)
+S_605709A7
+Wyjscie: system (Paula)
+; Output: system (Paula)
+S_6D0CE0C1
+Wyjscie: AHI unit %d
+; Output: AHI unit %d
 S_431B2FF7
 Usun zestaw grafiki
 ; Delete graphics set
@@ -667,6 +586,12 @@ Zasieg strazy
 S_175C873F
 Zasieg policji
 ; Police coverage
+S_77F4EB9D
+Problemy
+; Problems
+S_5D79627C
+Strefy
+; Zones
 S_4115D182
 Losowo
 ; Random
@@ -709,6 +634,15 @@ Rzeki:
 S_117D9802
 Wyspa:
 ; Island:
+S_5956FF2E
+Latwy (start: $20.000)
+; Easy ($20,000 start)
+S_3E498FFE
+Sredni (start: $10.000)
+; Medium ($10,000 start)
+S_4E82FB66
+Trudny (start: $5.000)
+; Hard ($5,000 start)
 S_3A556774
 Nazwa:
 ; Name:
@@ -721,24 +655,45 @@ Nowy teren
 S_2FECEFBE
 Uzyj tej mapy
 ; Use this map
+S_35AFCA3B
+Anuluj
+; Cancel
 S_066D118B
 Graj scenariusz
 ; Play scenario
-S_6D0CE0C1
-Wyjscie: AHI unit %d
-; Output: AHI unit %d
-S_2CDAA744
-Wyjscie: AHI niedostepne (system)
-; Output: AHI not available (system)
-S_605709A7
-Wyjscie: system (Paula)
-; Output: system (Paula)
-S_365AA42E
-Dzwiek: brak datatypes.library
-; Sound: datatypes.library missing
-S_1B092D66
-Dzwiek: datatype, odtworzono %d, nie wczytano %d
-; Sound: datatype, %d played, %d not loadable
+S_366E525F
+Auto-burzenie
+; Auto Bulldoze
+S_566DEBE3
+Auto-budzet
+; Auto Budget
+S_54D5B965
+W linii stanu
+; In the status line
+S_6FAF753C
+Jako okna
+; As windows
+S_6C2A43D3
+Skok do zdarzen
+; Jump to events
+S_42399BCF
+Pokaz menu startowe
+; Show start menu
+S_081A299E
+Pytaj o tryb ekranu
+; Ask for screen mode
+S_3061CCF9
+Ikony narzedzi z zestawu
+; Tool icons of the set
+S_3539FD2D
+Klasyczne ikony narzedzi
+; Classic tool icons
+S_23466D04
+Animacja miasta
+; City animation
+S_04251D81
+Animacja swiata
+; World animation
 S_33CA9A34
 Dzwiek
 ; Sound
@@ -748,12 +703,96 @@ Dzwieki tla
 S_7AF7D57D
 Nazwy narzedzi glosem
 ; Speak tool names
+S_42762327
+Gra
+; Game
+S_78611FD5
+Komunikaty
+; Messages
+S_634E2620
+Przy starcie programu
+; At program start
+S_4086C042
+Ustawienia dzwieku
+; Sound options
+S_1A73DB9B
+Jezyk
+; Language
 S_7F5A0A99
 Glosnosc efektow
 ; Effects volume
 S_1B98141B
 Glosnosc tla
 ; Ambient volume
+S_4B058728
+Ustawienia
+; Settings
+S_70CBACA1
+Podatki
+; Taxes collected
+S_6F9D7AC7
+Zaplacone fundusze
+; Funds paid
+S_765AA5C2
+Przeplyw gotowki
+; Cash flow
+S_674B705A
+Obecne srodki
+; Current funds
+S_3BDC6ACC
+Stawka podatku
+; Tax rate
+S_347CFC7A
+Fundusz drog
+; Road fund
+S_5461C904
+Fundusz strazy
+; Fire fund
+S_3DF7955A
+Fundusz policji
+; Police fund
+S_60838117
+Podatek i fundusze
+; Tax and funds
+S_4747864C
+Bilans roczny %d
+; Annual statement %d
+S_6A2F7527
+Bilans roczny
+; Annual statement
+S_13C2A834
+potrzebne
+; needed
+S_0E447707
+zaplacone
+; paid
+S_089D5232
+Auto-budzet (co roku bez tego okna)
+; Auto Budget (every year without this window)
+S_2B43D664
+Dalej
+; Continue
+S_06379167
+Strefa
+; Zone
+S_600D253B
+Gestosc
+; Density
+S_5147F96A
+Wartosc
+; Value
+S_2FB835C6
+Wzrost
+; Growth
+S_31D24F4B
+Zapytanie o strefe
+; Query zone status
+S_365AA42E
+Dzwiek: brak datatypes.library
+; Sound: datatypes.library missing
+S_1B092D66
+Dzwiek: datatype, odtworzono %d, nie wczytano %d
+; Sound: datatype, %d played, %d not loadable
 S_31DD9521
 Niski
 ; Low
@@ -1003,183 +1042,183 @@ Strefa przemyslowa
 S_32207261
 Linia energetyczna
 ; Wire Power
-S_53F04732
-DULLSVILLE, USA  1900
-; DULLSVILLE, USA  1900
+S_22EF0E92
+Dullsville, USA  1900
+; Dullsville, USA  1900
 S_6641B4B7
 Przez ostatnie sto lat niewiele sie tu zmienilo i mieszkancy zaczynaja sie nudzic.  Uwazaja, ze Dullsville moglo by stac sie nastepnym wielkim miastem, jesli znajdzie sie wlasciwy przywodca. \\n\\nTwoim zadaniem jest przyciagnac nowy rozwoj i zamienic Dullsville w metropolie w ciagu 30 lat.
 ; Things haven't changed much around here in the last hundred years or so and the residents are beginning to get bored.  They think Dullsville could be the next great city with the right leader. \\n\\nIt is your job to attract new growth and development, turning Dullsville into a Metropolis within 30 years.
-S_722EBD53
-SAN FRANCISCO, KALIF.  1906
-; SAN FRANCISCO, CA.  1906
+S_57E5B818
+San Francisco, Kalif.  1906
+; San Francisco, Calif.  1906
 S_5AA5AFA0
 Szkody po trzesieniu ziemi byly niewielkie w porownaniu z pozarami, ktore trwaly wiele dni.  Zginelo 1500 osob.\\n\\nNajpierw opanuj pozary.  Potem usun gruz i zacznij odbudowe.  Masz 5 lat.
 ; Damage from the earthquake was minor compared to that of the ensuing fires, which took days to control.  1500 people died.\\n\\nControlling the fires should be your initial concern.  Then clear the rubble and start rebuilding.  You have 5 years.
-S_6011CC46
-HAMBURG, NIEMCY  1944
-; HAMBURG, GERMANY  1944
+S_36868406
+Hamburg, Niemcy  1944
+; Hamburg, Germany  1944
 S_4F3355EC
 Alianckie bombardowania zapalajace niemieckich miast w II wojnie swiatowej spowodowaly ogromne zniszczenia i straty w ludziach.  Najbardziej zagrozeni byli mieszkancy centrow miast.\\n\\nMusisz opanowac burze ogniowe podczas nalotow, a po wojnie odbudowac miasto.  Masz 5 lat.
 ; Allied fire-bombing of German cities in WWII caused tremendous damage and loss of life.  People living in the inner cities were at greatest risk.\\n\\nYou must control the firestorms during the bombing and then rebuild the city after the war.  You have 5 years.
-S_37DB5912
-BERNO, SZWAJCARIA  1965
-; BERN, SWITZERLAND  1965
+S_74D0AAB2
+Berno, Szwajcaria  1965
+; Bern, Switzerland  1965
 S_27BFD829
 Ruch na ulicach rosnie z dnia na dzien, a mieszkancy sa zdenerwowani.  Zadaja, abys cos z tym zrobil.\\n\\nNiektorzy proponuja komunikacje miejska, ale wymagaloby to duzych zmian w przeznaczeniu terenow w centrum.  Masz 10 lat.
 ; The roads here are becoming more congested every day, and the residents are upset.  They demand that you do something about it.\\n\\nSome have suggested a mass transit system as the answer, but this would require major rezoning in the downtown area.  You have 10 years.
-S_126E86C5
-TOKIO, JAPONIA  1957
-; TOKYO, JAPAN  1957
+S_259F2945
+Tokio, Japonia  1957
+; Tokyo, Japan  1957
 S_17E86764
 Wielki gad zostal zauwazony w drodze do zatoki Tokijskiej.  Wydaje sie, ze przyciaga go silne zanieczyszczenie przemyslowe.\\n\\nOpanuj pozary, a potem odbuduj dzielnice przemyslowa.  Masz 5 lat.
 ; A large reptilian creature has been spotted heading for Tokyo bay.  It seems to be attracted to the heavy levels of industrial pollution there.\\n\\nTry to control the fires, then rebuild the industrial center.  You have 5 years.
-S_20C93C53
-DETROIT, MICH.  1972
-; DETROIT, MI.  1972
+S_18D1036A
+Detroit, Mich.  1972
+; Detroit, Mich.  1972
 S_37F7E716
 Do 1970 roku konkurencja zagraniczna i inne czynniki ekonomiczne wepchnely dawna "stolice samochodow swiata" w recesje.  Spadek cen gruntow i bezrobocie podniosly przestepczosc w centrum do chronicznego poziomu.\\n\\nMasz 10 lat, aby ograniczyc przestepczosc i odbudowac przemyslowa baze miasta.
 ; By 1970, competition from overseas and other economic factors pushed the once "automobile capital of the world" into recession.  Plummeting land values and unemployment then increased crime in the inner-city to chronic levels.\\n\\nYou have 10 years to reduce crime and rebuild the industrial base of the city.
-S_763F3D67
-BOSTON, MASS.  2010
-; BOSTON, MA.  2010
+S_4F7EC849
+Boston, Mass.  2010
+; Boston, Mass.  2010
 S_2F8D751F
 W jednym z nowych reaktorow jadrowych w centrum miasta lada chwila dojdzie do powaznej awarii.  Okolice reaktora zostana silnie skazone promieniowaniem, co zmusi cie do przebudowy miasta wokol niego.\\n\\nMasz 5 lat, aby opanowac sytuacje.
 ; A major meltdown is about to occur at one of the new downtown nuclear reactors.  The area in the vicinity of the reactor will be severly contaminated by radiation, forcing you to restructure the city around it.\\n\\nYou have 5 years to get the situation under control.
-S_0C360535
-RIO DE JANEIRO, BRAZYLIA  2047
-; RIO DE JANEIRO, BRAZIL  2047
+S_454970D5
+Rio de Janeiro, Brazylia  2047
+; Rio de Janeiro, Brazil  2047
 S_5F055F8E
 W polowie XXI wieku efekt cieplarniany podniosl temperature na swiecie o 6 stopni F.  Czapy lodowe stopnialy, a poziom morz na calym swiecie wzrosl.  Obszary przybrzezne zniszczyly powodzie i erozja.\\n\\nMasz 10 lat, aby zamienic to bagno z powrotem w miasto.
 ; In the mid-21st century, the greenhouse effect raised global temperatures 6 degrees F.  Polar icecaps melted and raised sea levels worldwide.  Coastal areas were devastated by flood and erosion.\\n\\nYou have 10 years to turn this swamp back into a city again.
-S_398BA0FA
-ALARM ZANIECZYSZCZENIA!
-; POLLUTION ALERT!
+S_02C1FB5A
+Alarm zanieczyszczenia!
+; Pollution alert!
 S_5B3EABAE
 Zanieczyszczenie w twoim miescie przekroczylo maksymalne normy ustalone przez Agencje Ochrony Srodowiska Micropolis.  Grozi to powaznymi skutkami ekologicznymi.\\n\\nAlbo posprzatasz, albo otworzysz w ratuszu sklep z maskami przeciwgazowymi.
 ; Pollution in your city has exceeded the maximum allowable amounts established by the Micropolis Pollution Agency.  You are running the risk of grave ecological consequences.\\n\\nEither clean up your act or open a gas mask concession at city hall.
-S_0B024F26
-ALARM PRZESTEPCZOSCI!
-; CRIME ALERT!
+S_0B2C87C6
+Alarm przestepczosci!
+; Crime alert!
 S_73C89A16
 Przestepczosc w twoim miescie wymknela sie spod kontroli.  Rozwscieczone tlumy grabia i niszcza centrum.  Prezydent wkrotce wysle Gwardie Narodowa, jesli nie opanujesz problemu.
 ; Crime in your city is our of hand.  Angry mobs are looting and vandalizing the central city.  The president will send in the national guard soon if you cannot control the problem.
-S_42B3E1AD
-OSTRZEZENIE: RUCH!
-; TRAFFIC WARNING!
+S_2DCC9E4D
+Ostrzezenie: ruch!
+; Traffic warning!
 S_0CDD674E
 Ruch w tym miescie jest okropny.  Korek sie powieksza.  Dojezdzajacy robia sie bojowi.\\n\\nAlbo zbuduj wiecej drog i torow, albo kup kuloodporna limuzyne.
 ; Traffic in this city is horrible.  The city gridlock is expanding.  The commuters are getting militant.\\n\\nEither build more roads and rails or get a bulletproof limo.
-S_78159EF7
-ZGLOSZONO POZAR!
-; FIRE REPORTED!
+S_751C6B17
+Zgloszono pozar!
+; Fire reported!
 S_27386E80
 Zgloszono pozar!
 ; A fire has been reported!
-S_0F6A8C2E
-ATAK POTWORA!
-; MONSTER ATTACK!
+S_0C61CE6E
+Atak potwora!
+; Monster attack!
 S_32BE5CF8
 W wodzie zauwazono wielkiego gada.  Wydaje sie, ze przyciagaja go silnie zanieczyszczone obszary.  Zostawia za soba slad zniszczen.  \\nMozesz tylko poczekac, az odejdzie, i odbudowac miasto z gruzow.
 ; A large reptilian creature has been spotted in the water.  It seems to be attracted to areas of high pollution.  There is a trail of destruction wherever it goes.  \\\\nAll you can do is wait till he leaves, then rebuild from the rubble.
-S_1F30D537
-ALARM: TORNADO!
-; TORNADO ALERT!
+S_20A49E57
+Alarm: tornado!
+; Tornado alert!
 S_21902FEF
 Zgloszono tornado!  Nie mozesz nic zrobic, aby je zatrzymac, wiec lepiej przygotuj sie do sprzatania po katastrofie!
 ; A tornado has been reported!  There's nothing you can do to stop it, so you'd better prepare to clean up after the disaster!
-S_5ED5D473
-TRZESIENIE ZIEMI!
-; EARTHQUAKE!
+S_3322AD93
+Trzesienie ziemi!
+; Earthquake!
 S_66EE7996
 Doszlo do silnego trzesienia ziemi!  Ugas pozary jak najszybciej, zanim sie rozprzestrzenia, potem przywroc siec energetyczna i odbuduj miasto.
 ; A major earthquake has occurred!  Put out the fires as quickly as possible, before they spread, then reconnect the power grid and rebuild the city.
-S_309948F9
-KATASTROFA LOTNICZA!
-; PLANE CRASH!
+S_04C141D9
+Katastrofa lotnicza!
+; Plane crash!
 S_533C8FC3
 Samolot sie rozbil!
 ; A plane has crashed!
-S_471BE302
-KATASTROFA STATKU!
-; SHIPWRECK!
+S_0F3CE2C2
+Katastrofa statku!
+; Shipwreck!
 S_49E7A088
 Statek zatonal!
 ; A ship has wrecked!
-S_75940695
-WYPADEK POCIAGU!
-; TRAIN CRASH!
+S_2844CAF5
+Wypadek pociagu!
+; Train crash!
 S_26531FFB
 Pociag ulegl wypadkowi!
 ; A train has crashed!
-S_647F4696
-KATASTROFA SMIGLOWCA!
-; HELICOPTER CRASH!
+S_4BD95616
+Katastrofa smiglowca!
+; Helicopter crash!
 S_574FFA5E
 Smiglowiec sie rozbil!
 ; A helicopter has crashed!
-S_2C918D1D
-ZGLOSZONO BOMBY ZAPALAJACE!
-; FIREBOMBING REPORTED!
+S_363B2EDD
+Zgloszono bomby zapalajace!
+; Firebombing reported!
 S_1090DE69
 Spadaja bomby zapalajace!!
 ; Firebombs are falling!!
-S_768ECA85
-MIASTECZKO
-; TOWN
+S_33B4B365
+Miasteczko
+; Town
 S_1A397EEF
 Gratulacje, twoja wioska urosla do rangi miasteczka.  Masz teraz 2 000 mieszkancow.
 ; Congratulations, your village has grown to town status.  You now have 2,000 citizens.
-S_4BB48702
-MIASTO
-; CITY
+S_106B3662
+Miasto
+; City
 S_04DEAB5E
 Twoje miasteczko wyroslo na prawdziwe miasto liczace obecnie 10 000 mieszkancow.  Tak trzymaj!
 ; Your town has grown into a full sized city, with a current population of 10,000.  Keep up the good work!
-S_76F3CECB
-STOLICA
-; CAPITAL
+S_11CAA64B
+Stolica
+; Capital
 S_2EA73B90
 Twoje miasto stalo sie stolica.  Obecna liczba mieszkancow wynosi 50 000.  Twoja przyszlosc polityczna wyglada obiecujaco.
 ; Your city has become a capital.  The current population here is 50,000.  Your political future looks bright.
-S_014BFB2D
-METROPOLIA
-; METROPOLIS
+S_26873CCD
+Metropolia
+; Metropolis
 S_5513F61C
 Twoja stolica osiagnela status metropolii.  Obecna liczba mieszkancow wynosi 100 000.  Z takimi zdolnosciami zarzadczymi powinienes powaznie rozwazyc kandydowanie na gubernatora.
 ; Your capital city has now achieved the status of metropolis.  The current population is 100,000.  With your management skills, you should seriously consider running for governor.
-S_1E25D811
-MEGALOPOLIA
-; MEGALOPOLIS
+S_6018C391
+Megalopolia
+; Megalopolis
 S_13B78ED0
 Gratulacje, osiagnales najwyzsza kategorie rozwoju miejskiego, megalopolie.\\n\\nJesli uda ci sie dotrzec na ten poziom, napisz do nas na micropolis@laptop.org lub przeslij kopie swojego miasta.  Moze zrobimy z nia cos ciekawego.
 ; Congratulation, you have reached the highest category of urban development, the megalopolis.\\n\\nIf you manage to reach this level, send us email at micropolis@laptop.org or send us a copy of your city.  We might do something interesting with it.
-S_2732A84F
-MEGALINIUM
-; MEGALINIUM
+S_4244C8EF
+Megalinium
+; Megalinium
 S_4F1B8136
 Gratulacje, dotarles do konca czasu!\\n\\nZ powodu toroidalnej natury kontinuum czasoprzestrzennego Micropolis twoje miasto cofnelo sie w czasie do roku 1900!
 ; Congratulation, you have reached the end of time!\\n\\nBecause of the toroidal nature of the the Micropolis Space/Time Continuum, your city has wrapped back in time to 1900!
-S_1579E3E8
-DUZY RUCH!
-; HEAVY TRAFFIC!
+S_36A1D088
+Duzy ruch!
+; Heavy traffic!
 S_565252E4
 Obserwator Jeden\\nmeldunek o duzym ruchu!
 ; Sky Watch One\\nreporting heavy traffic!
-S_1BC9A543
-ZGLOSZONO POWODZ!
-; FLOODING REPORTED!
+S_6EA9B963
+Zgloszono powodz!
+; Flooding reported!
 S_6B798F7B
 Zgloszono zalania na brzegu wody!
 ; Flooding has been been reported along the water's edge!
-S_6336D19C
-AWARIA REAKTORA!
-; NUCLEAR MELTDOWN!
+S_53E7C21C
+Awaria reaktora!
+; Nuclear meltdown!
 S_792A79CA
 W twojej elektrowni doszlo do awarii reaktora.  Unikaj tego obszaru, dopoki izotopy promieniotworcze nie rozpadna sie.\\n\\nWiele pokolen bedzie musialo zmagac sie z tym problemem, wiec nie wstrzymuj oddechu.
 ; A nuclear meltdown has occured at your power plant.  You are advised to avoid the area until the radioactive isotopes decay.\\n\\nMany generations will confront this problem before it goes away, so don't hold your breath.
-S_7020D30F
-ZAMIESZKI!
-; RIOTS!
+S_7ABF728F
+Zamieszki!
+; Riots!
 S_048DCBA1
 Mieszkancy urzadzaja zamieszki na ulicach, podpalaja samochody i domy oraz atakuja budynki rzadowe i sklepy!\\n\\nWszystkie media zostaly wylaczone, podczas gdy faszystowskie swinie pacyfikuja biednych obywateli.
 ; The citizens are rioting in the streets, setting cars and houses on fire, and bombing government buildings and businesses!\\n\\nAll media coverage is blacked out, while the fascist pigs beat the poor citizens into submission.
@@ -1189,21 +1228,36 @@ Rozpocznij nowe miasto
 S_4176D68D
 Zbuduj wlasne miasto od podstaw, zaczynajac od tej mapy niezamieszkanej ziemi.
 ; Build your very own city from the ground up, starting with this map of uninhabited land.
-S_1FB03C15
-JESTES ZWYCIEZCA!
-; YOU'RE A WINNER!
+S_02331A35
+Jestes zwyciezca!
+; You're a winner!
 S_16D922C2
 Twoje umiejetnosci burmistrza i planowania miasta przyniosly ci KLUCZ DO MIASTA.  Mieszkancy wzniosa pomniki ku twojej czci i nazwa swoje pierworodne dzieci twoim imieniem.  Moze zakandydujesz na gubernatora?
 ; Your mayorial skill and city planning expertise have earned you the KEY TO THE CITY.  Local residents will erect monuments to your glory and name their first-born children after you.  Why not run for governor?
-S_144E7F47
-POSTEPOWANIE O USUNIECIE Z URZEDU!
-; IMPEACHMENT NOTICE!
+S_60E32247
+Postepowanie o usuniecie z urzedu!
+; Impeachment notice!
 S_745E0F74
 Cala ludnosc tego miasta ma wreszcie dosc twojego nieudolnego planowania i niekompetentnego zarzadzania.  Rozwscieczony tlum - prowadzony przez twoja matke - zostal zauwazony w poblizu ratusza.\\n\\nPowinienes powaznie rozwazyc dluzszy urlop -- TERAZ.  (Albo przeczytaj instrukcje i sprobuj jeszcze raz.)
 ; The entire population of this city has finally had enough of your inept planning and incompetant management.  An angry mob -- led by your mother -- has been spotted in the vicinity of city hall.\\n\\nYou should seriously consider taking an extended vacation -- NOW.  (Or read the manual and try again.)
 S_50D572C3
 WIOSKA
 ; VILLAGE
+S_768ECA85
+MIASTECZKO
+; TOWN
+S_4BB48702
+MIASTO
+; CITY
+S_76F3CECB
+STOLICA
+; CAPITAL
+S_014BFB2D
+METROPOLIA
+; METROPOLIS
+S_1E25D811
+MEGALOPOLIA
+; MEGALOPOLIS
 S_04BC1155
 PRZESTEPCZOSC
 ; CRIME

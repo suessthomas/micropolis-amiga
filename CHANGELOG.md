@@ -2,6 +2,72 @@
 
 Older versions: see the release notes on GitHub (v0.1 to v0.8.1).
 
+## 0.8.50 (20 December 2026)
+
+### Added
+- A mini map below the speed buttons: the whole city in zone colours (residential light green, commercial blue,
+  industrial yellow, roads/rails/power lines grey, woods dark green, water dark blue, fire red, other buildings light
+  grey) with a white frame around the part on the screen. A click or drag in it scrolls there. One pixel per tile where
+  there is room (from 512 lines), one per 2 x 2 tiles at 480 lines, none when even that does not fit. Drawn once a game
+  month, after a stroke of a tool and when the view stops moving (not during scrolling; while dragging in the mini map the frame follows the mouse at once, from a copy of the map), from a colour table: one look-up
+  per tile.
+- Classic tool icons: the airport icon is 42 x 42 like stadium, seaport and power plants (frame and corners of the
+  original, inside the runway crossing and the terminal) and sits between the coal and the nuclear power plant, so the
+  mini map has room below the speed buttons. At 480 lines the R C I bars then take their flat form.
+
+### Changed
+- Mini map: new default view "Problems": a calm map (land dark grey, buildings light grey, roads mid grey) on which
+  zones without power blink red and fires, floods, radiation, the monster and the tornado blink orange. The right mouse
+  button over the mini map switches the view (Problems, Zones, Traffic, Pollution, Crime, Land value; elsewhere it still
+  shows the menus); the name shows in the status line and the view is kept in the settings (MINIVIEW).
+- Query window: drawn with the screen font like the evaluation, each value in a dark sunken field, the width fits the
+  longest word of the language. Crime, pollution and growth are coloured by their level: the two better of the four
+  levels green, the third yellow, the worst red; growth: declining red, stable plain, growing green.
+- Message window (alerts, disasters, scenario stories, win/lose, About): drawn with the screen font like the evaluation,
+  the text in a dark sunken field, a real GadTools "Continue" button; the window is as high as its text. Titles are in
+  normal case instead of capitals ("Crime alert!", de "Kriminalitätsalarm!").
+- German: "Pollution" is now "Umweltbelastung" everywhere (map view and menu Map, graphs, query, evaluation) instead of
+  "Verschmutzung" / "Umweltverschmutzung", also in the pollution alert ("Die Umweltbelastung in Ihrer Stadt ...");
+  the status line messages keep their wording. The legend of the graph window sizes its columns to the names, so the
+  longer word fits.
+- Evaluation: next to the poll share of each of the four worst problems a bar shows its strength, the value the game
+  itself computes (0-255). It is red above the limit at which the game complains with a message (crime 100, pollution
+  60, traffic 60, tax rate 12 %), green below; housing costs, unemployment and fires have no such limit and get a blue
+  bar. The help (en/de/pl) has a new page "City evaluation" with the poll, the values, the limits, the score and the
+  assessed value.
+- The history graphs are a GadTools window like the evaluation: the curves in a dark sunken field with the years
+  below (every 2 or 20 years), the range as two radio buttons (10 / 120 years, the range also in the title), the six
+  series as check boxes with their colour (a click on the name works too) and a GadTools Close button. The window is
+  as wide as its texts need (at least 360 px of curves) and draws the new value every game month while it is open.
+- The city evaluation is a GadTools window (screen font, GadTools Close button) in the style of the budget and settings
+  windows: two columns with frames, the poll (yes / no as green and red bars), the worst problems with poll share
+  and strength bar (see below), statistics in dark fields and the overall score with its annual change (red / green) and a bar on the
+  scale 0-1000. It still does not stop the game: the main loop passes its messages through GT_FilterIMsg.
+- The budget is a GadTools window (system font, movable): the annual statement of the past year (taxes collected, the
+  new line "funds paid", cash flow red/green, current funds) and below it the tax rate and the three funds with the -
+  and + buttons, new columns "needed" and "paid" for each fund, and the Auto Budget switch. Continue (Return, close
+  gadget) keeps the settings, Cancel (Esc) puts the old ones back. The ambient sounds keep playing while it is open.
+  "Previous funds" is gone (current funds minus cash flow).
+- Project > "Settings..." (Amiga+P, below "Save City As...") opens one GadTools window with all settings in five groups:
+  Game (auto bulldoze, auto budget, disasters, level), Messages, At program start (start menu, screen mode, language),
+  Display (graphics set, tool icons of the set, classic tool icons, city and world animation) and Sound options (the
+  former sound window: switches, output, volume sliders). The sound switches, volume sliders and the output (system or
+  AHI) act at once while the window is open (the ambient sounds keep playing; an AHI unit that cannot be opened shows
+  "system" again). OK (Return) applies and saves, Cancel (Esc) changes nothing. The Options menu is gone; the Display
+  menu keeps the choice of the graphics set and "Manage graphics sets".
+- The info windows are grey like the Workbench too: City Evaluation, History graphs, messages and About, Budget, Sound
+  options, Query and the overview map. Buttons are raised grey with black text, the text and the graph sit in dark sunken fields with white text, as the name field and the message line of the
+  status bar. Check boxes and slider grooves are sunken, the slider knobs raised.
+- Budget: the cash flow is shown red when it is negative and green when it is positive. In German it is now called
+  "Jahressaldo" instead of "Cashflow".
+- German: the evaluation says "Anlagenwert" instead of "Schätzwert" (the value of roads, rails, stations, plants, ports
+  and the airport, as the core adds it up).
+
+### Fixed
+- On 8 bit screens (RTG and AGA) the mouse pointer and the busy clock were blue: their colours are the palette entries
+  17-19, and the game palette has blue there. They now get the pointer colours of the user's preferences. The classic
+  tool icons, the only graphics that used these entries, take their colours from three new entries.
+
 ## 0.8.40 (13 December 2026)
 
 ### Added

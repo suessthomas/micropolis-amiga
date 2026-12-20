@@ -1,6 +1,6 @@
 # Micropolis for AmigaOS 3
 
-<img width="1421" height="1132" alt="0 8 40_Gui" src="https://github.com/user-attachments/assets/a7634a27-3b2c-449a-b287-891295b58f7c" />
+![Micropolis 0.8.50 on an 800x600 screen: the budget window, the tool palette with the mini map below the speed buttons](docs/images/micropolis-0.8.50.png)
 
 
 Micropolis (the open-source version of the original SimCity) for the Amiga with a native
@@ -14,7 +14,7 @@ C code; Tcl/Tk and X11 were replaced by an Amiga user interface.
 | | |
 |---|---|
 | **OS** | AmigaOS 3.x (developed and tested on 3.2 only). Kickstart 3.2 recommended |
-| **CPU** | 68020 or better (tested on an emulated 68040; a 68030/50 MHz is the performance target) |
+| **CPU** | 68020 or better (tested on real machines with a 68030/40 MHz and a 68060/50 MHz and in emulators; a 68030/50 MHz is the performance target) |
 | **RAM** | 1 MB Chip + 2 MB Fast or more (the program itself takes about 1.5 MB, mostly fast RAM; checked with 1 MB chip RAM on an emulated ECS machine with a chipset screen) |
 | **Graphics** | RTG card with Picasso96 or CyberGraphX (`cybergraphics.library` 40+) and a screen mode between 640x480 and 800x600 (4:3 / 5:4 shape; 8, 15, 16, 24 or 32 bit; 8 bit is used when available). **Or the Amiga chipset** (Kickstart 3.1, no card needed): AGA with 256 colours, OCS/ECS with 16 colours, in a hires interlaced mode of at least 640x400 (PAL 640x512, NTSC 640x400) |
 | **System files** | `mathieeedoubbas.library`, `mathieeedoubtrans.library` (in `LIBS:` of any Workbench), `gadtools.library`, `asl.library` |
@@ -28,7 +28,7 @@ The name/term "MICROPOLIS" is a registered trademark owned by and exclusively li
 
 ## Install
 
-Unpack the archive anywhere, e.g. `lha x Micropolis-0.2.lha Work:`, then double-click the `Micropolis`
+Unpack the archive anywhere, e.g. `lha x Micropolis-<version>.lha Work:`, then double-click the `Micropolis`
 icon. Nothing else has to be installed (besides the RTG system and the standard Workbench libraries above).
 The program finds its data (`res/`, `cities/`) next to itself, so it can be started from anywhere:
 
@@ -62,7 +62,7 @@ measured: [docs/](docs/README.md).
 
 **Screen mode:** by default Micropolis asks for the screen mode (RTG or chipset) at every start (a screen mode requester, then
 "Always use this screen mode? - Always use it / Ask me next time"). With *Always use it* the mode is saved in
-`ENVARC:Micropolis.prefs` and used without asking; the menu *Options > At program start > Ask for screen mode* switches the
+`ENVARC:Micropolis.prefs` and used without asking; *Ask for screen mode* in Project > Settings... switches the
 question on again. `SIZE=` (ToolType or argument) skips the question and uses that size, `ASK` forces the question once. Startup problems (no suitable screen mode, missing data) are shown in a requester.
 
 **AGA / ECS (no RTG card):** the list of the screen mode requester then shows the chipset modes (e.g. *PAL:High Res Laced*). On AGA the picture has all 256 colours; on OCS/ECS (16 colours) the game colours are reduced to a fixed palette of 16 (picked from the colours the tiles use most), which looks plainer but is fully playable. A 68020 or better is still needed; interlaced modes flicker on a normal monitor, a scan doubler / flicker fixer helps.
@@ -71,40 +71,43 @@ question on again. `SIZE=` (ToolType or argument) skips the question and uses th
 
 - The game runs on its own **screen with a title bar**: drag the title bar down to see the Workbench behind it, use the depth gadget
   (top right) to send the screen back. The title bar shows version, date, funds, population and speed; the dark line below it shows the name of the city, the last message and the time of day.
-- Messages, budget, city evaluation, history graphs, the query box and the overview map are **ordinary Amiga windows** on the game
+- Messages, budget, city evaluation, history graphs, the query window and the overview map are **ordinary Amiga windows** on the game
   screen: drag them by their title bar, close them with the close gadget (the budget window's close gadget means *Continue*), bring
   them to the front with the depth gadget. They cannot be resized. Several can be open at once.
 - The usual menus (right mouse button) work in every window.
+
+<img width="1421" height="1132" alt="Micropolis 0.8.40" src="https://github.com/user-attachments/assets/a7634a27-3b2c-449a-b287-891295b58f7c" />
 
 ## Controls
 
 | Action | How |
 |---|---|
-| Query | the Query tool shows zone, density, land value, crime, pollution and growth in a box at the top right (click it or Esc to close) |
+| Query | the Query tool opens a window at the top right with zone, density, land value, crime, pollution and growth, each in a dark field; crime, pollution and growth are coloured by their level (green good, yellow, red bad). Esc, Return or the close gadget closes it |
 | Choose a tool | (hover an icon to see its name and cost at the top of the palette) click the button on the left (Query, Bulldozer, Roads, Rails, Wires, Parks, zones, power plants, ..., Chalk and Eraser for notes on the map) |
 | Build | click or drag on the map; the white frame shows what will be built |
-| Scroll | W A S D, mouse wheel, or move the mouse to the screen edge. With the overview map open: click or drag in it |
-| Menus | right mouse button: Project, Speed, Options, Display, Windows, Map, Disasters |
+| Scroll | W A S D, mouse wheel, or move the mouse to the screen edge. Click or drag in the mini map or in the overview map |
+| Menus | right mouse button: Project, Speed, Display, Windows, Map, Disasters |
 | Speed | `0` pause, `1` turtle, `2` slow, `3` medium, `4` fast, also with the Amiga key (or the Speed menu, or the five small buttons in the tool palette; the current speed is highlighted). A game year takes 10 min / 120 s / 60 s / 20 s, the same on every Amiga that is fast enough (fixed clock from the timer.device); turtle is for exhibitions where the city runs all day. At *Pause* the game is silent: the ambient sounds fade out and no effects play |
-| Budget | Windows > Budget (taxes, road/fire/police funding; Continue / Cancel) |
-| Evaluation | Windows > Evaluation (public opinion, worst problems, score) |
-| Graphs | Windows > Graphs (residential, commercial, industrial, money, crime, pollution; 10 or 120 years) |
-| Overview map | M or Windows > Map opens/closes the overview map, Map > Next overlay cycles power, traffic, pollution, crime, land value, ...; click or drag in it to scroll |
+| Budget | Windows > Budget: a GadTools window with the annual statement (taxes collected, funds paid, cash flow in red/green, current funds), tax rate and road/fire/police funding with - and +, what each fund needs and gets, and the Auto Budget switch; Continue (Return, close gadget) / Cancel (Esc) |
+| Evaluation | Windows > Evaluation: public opinion (yes / no bars), the four worst problems with their poll share and a bar of how strong each is (red above the limit at which the game sends a warning, green below), statistics and the score with its annual change; the help explains the values and limits |
+| Graphs | Windows > Graphs: residential, commercial, industrial, money, crime and pollution over the last 10 or 120 years, with the years below; check boxes (or a click on a name) show and hide each curve; the window gets a new value every game month while it is open |
+| Mini map | below the speed buttons, the whole city with a white frame around the part on the screen; click or drag in it to scroll. The right mouse button over it switches the view: Problems (zones without power blink red, fires, floods, radiation, the monster and the tornado orange), Zones, Traffic, Pollution, Crime, Land value; the view is remembered. One pixel per tile from 512 lines, one per 2 x 2 tiles at 480 lines |
+| Overview map | M or Windows > Map opens/closes the larger overview map, Map > Next overlay cycles power, traffic, pollution, crime, land value, ...; click or drag in it to scroll |
 | Scenarios | Project > *Play scenario...* (also from the start menu) shows small pictures of the maps: Dullsville 1900, San Francisco 1906, Hamburg 1944, Bern 1965, Tokyo 1957, Detroit 1972, Boston 2010, Rio de Janeiro 2047 (each with its story and goal) |
 | Tool keys | as in the original: `b` bulldozer, `r` road, `p` park, `t` wire, `x` rail, `z` zone query; typed cheat words (e.g. `fund`) work too |
-| Start | at launch a requester asks: New city, Load city, Scenario or the current (default) city; not when a city is given (`CITY` tooltype or on the command line); Options > At program start > Show start menu turns it off |
-| Tool icons | uniform 32x32 icons by default; Display > Classic tool icons switches to the original pictures |
-| Graphics sets | Display > Manage graphics sets > *Import from SimCity disk...* reads the disks "SimCity Graphics Set 1 & 2" of the original Amiga SimCity (Ancient Asia, Medieval Times, Wild West, Future USA, Future Europe, Moon Colony, plus the original graphics) and copies the sets to the drawer `gfx`; Display > Graphics set switches between them and Micropolis at once. The 8x8 pixel tiles are shown doubled, without surf and wind; the sets' own planes, helicopters, ships, monsters, tornadoes, explosions and trains replace the Micropolis ones (the trains of three sets in all 8 directions). *Tool icons of the set* in that menu also uses the sets' tool icons. Micropolis does not contain these graphics: you need your own disks. Your own sets (Display > Manage graphics sets): *Save tile template for AGA/RTG...* (64 colours as EHB) or *... for ECS...* (16 colours) writes the tiles of the set in use as an IFF picture to paint on (512 pixels wide, 16x16 tiles, buildings put together as on the map); *Read painted template...* turns a painted one into a graphics set; an ECS and an AGA/RTG version with the same name form one set, and each screen takes the version that suits it; *Delete graphics set...* picks a set from a list and removes it (both versions of a pair) from `gfx` after asking; the original Micropolis graphics set is built into the game and cannot be deleted |
+| Start | at launch a requester asks: New city, Load city, Scenario or the current (default) city; not when a city is given (`CITY` tooltype or on the command line); Project > Settings... > Show start menu turns it off |
+| Tool icons | uniform 32x32 icons by default; *Classic tool icons* in Project > Settings... > Display switches to the original pictures |
+| Graphics sets | Display > Manage graphics sets > *Import from SimCity disk...* reads the disks "SimCity Graphics Set 1 & 2" of the original Amiga SimCity (Ancient Asia, Medieval Times, Wild West, Future USA, Future Europe, Moon Colony, plus the original graphics) and copies the sets to the drawer `gfx`; Display > Graphics set switches between them and Micropolis at once. The 8x8 pixel tiles are shown doubled, without surf and wind; the sets' own planes, helicopters, ships, monsters, tornadoes, explosions and trains replace the Micropolis ones (the trains of three sets in all 8 directions). *Tool icons of the set* (Project > Settings... > Display) also uses the sets' tool icons. Micropolis does not contain these graphics: you need your own disks. Your own sets (Display > Manage graphics sets): *Save tile template for AGA/RTG...* (64 colours as EHB) or *... for ECS...* (16 colours) writes the tiles of the set in use as an IFF picture to paint on (512 pixels wide, 16x16 tiles, buildings put together as on the map); *Read painted template...* turns a painted one into a graphics set; an ECS and an AGA/RTG version with the same name form one set, and each screen takes the version that suits it; *Delete graphics set...* picks a set from a list and removes it (both versions of a pair) from `gfx` after asking; the original Micropolis graphics set is built into the game and cannot be deleted |
 | New city | Project > New City (and the start menu) opens a window: the city's name (the save requester suggests it as the file name), the difficulty and a preview of the terrain; the terrain settings trees, lakes, rivers and island (random or a fixed amount, remembered); *New terrain* makes a map with these settings, *Use this map* starts the city on the map shown |
-| Level | menu Level: Easy / Medium / Hard (start funds of a new city; saved in the preferences) |
-| Ambient sounds | quiet loops that follow the visible part of the map: sea where it shows mostly water, traffic hum over a city, birds and wind over open land (Options > Sound options; CC0 recordings, see `tools/ambient/SOURCES.md`) |
-| Options | Options > Game: Auto Bulldoze, Auto Budget, Disasters and the level; Options > Messages: in the status line, as windows, jump to events; Display: City animation, World animation, Classic tool icons; Options > Sound options: sound on/off, ambient sounds, "Speak tool names" (off by default), volume sliders for effects and ambient sounds, and the output: the system sound (sound.datatype, Paula) or **AHI** (`ahi.device`, unit 0 to 3: sound cards, mixing without channel conflicts; falls back to the system sound when the unit cannot be opened) |
-| Animation | Display > City animation: the animated tiles (traffic on the roads, smoke, water, fire). The cars are part of the road tiles: with the animation off, the traffic only changes when the simulation finds more or less of it, so it seems to creep. Trains, planes, ships and the helicopter keep moving, as in the original, because they belong to the simulation. Display > World animation: the surf along the coasts (waves that roll in, break and run back) and gusts of wind that pass over woods; separate so that a slow machine can switch it off |
+| Level | Easy / Medium / Hard in Project > Settings... > Game and in the New City window (start funds of a new city; saved in the preferences) |
+| Ambient sounds | quiet loops that follow the visible part of the map: sea where it shows mostly water, traffic hum over a city, birds and wind over open land (Project > Settings...; CC0 recordings, see `tools/ambient/SOURCES.md`) |
+| Settings | Project > Settings... (Amiga+P): one window with Game (Auto Bulldoze, Auto Budget, Disasters, level), Messages (in the status line, as windows, jump to events), At program start (start menu, screen mode, language), Display (graphics set, tool icons of the set, classic tool icons, city and world animation) and Sound options: sound on/off, ambient sounds, "Speak tool names" (off by default), volume sliders for effects and ambient sounds, and the output: the system sound (sound.datatype, Paula) or **AHI** (`ahi.device`, unit 0 to 3: sound cards, mixing without channel conflicts; falls back to the system sound when the unit cannot be opened) |
+| Animation | *City animation* (Project > Settings... > Display): the animated tiles (traffic on the roads, smoke, water, fire). The cars are part of the road tiles: with the animation off, the traffic only changes when the simulation finds more or less of it, so it seems to creep. Trains, planes, ships and the helicopter keep moving, as in the original, because they belong to the simulation. *World animation*: the surf along the coasts (waves that roll in, break and run back) and gusts of wind that pass over woods; separate so that a slow machine can switch it off |
 | Undo / Redo | Project > Undo (Amiga+U) and Redo (Amiga+Z), or the two arrow buttons in the status bar, left of the time: the last 5 building actions (a road drawn with one drag is one step), with the money they cost; tiles the simulation changed in the meantime are left alone |
 | Scrolling | W A S D, cursor keys, mouse wheel, or the mouse at an edge of the map: it scrolls after a short dwell and gets faster the longer the mouse stays (at the top edge the game status bar is the zone, not the first map row; nothing scrolls while the pointer is over a panel window or in the menu bar) |
 | Help | `Help` key or Project > Help (AmigaGuide document `Micropolis.guide`) |
 | Preferences | screen mode, options, level and window positions are remembered (ENVARC:Micropolis.prefs); the speed is saved with each city (a city saved paused starts at medium) |
-| Language | Options > Language: automatic (the system's locale), English, Deutsch or Polski (used from the next start; `lang=deutsch` on the command line, ToolType `LANGUAGE=`). Translations live in `l10n/*.ct` (FlexCat format, see `tools/l10n/l10n.py`); Polish is written without diacritics (the Amiga system fonts have no Latin-2 letters). **The German and Polish texts are machine translations and need review by native speakers.** |
+| Language | Project > Settings... > Language: automatic (the system's locale), English, Deutsch or Polski (used from the next start; `lang=deutsch` on the command line, ToolType `LANGUAGE=`). Translations live in `l10n/*.ct` (FlexCat format, see `tools/l10n/l10n.py`); Polish is written without diacritics (the Amiga system fonts have no Latin-2 letters). **The German and Polish texts are machine translations and need review by native speakers.** |
 | Quit | Esc or Project > Quit |
 | Version | Project > About Micropolis (version, build, CPU, screen mode, free memory) |
 
@@ -118,17 +121,18 @@ overwritten.
 
 ## Status
 
-Works: simulation, building tools, map with animation and sprites, overview map with 14 overlays,
-budget, evaluation window, history graphs, sound effects, scenarios, zone query box, earthquake shake, city load/save/new random city, menus, disasters, event messages.
-Missing: looping sounds (bulldozer), terrain generator options for new cities.
-See the [issues](../../issues).
+Works: simulation, building tools, map with animation and sprites, surf and wind, mini map with six views, overview map
+with 14 overlays, budget, evaluation, history graphs, query and message windows, settings window, sound effects
+(including the bulldozer's rumble), ambient sounds, AHI, scenarios, earthquake shake, undo / redo, city load / save,
+new city with terrain settings, import of original Amiga SimCity cities and graphics sets, own graphics sets, menus,
+disasters, event messages, English / German / Polish.
+Bugs and wishes: see the [issues](../../issues).
 
 ## Troubleshooting
 
 - *A requester says no screen mode:* Picasso96 or CyberGraphX is not running and the Amiga chipset offers no mode of at least 640x400 (needs Kickstart 3.1, graphics.library 40), or the card offers no mode of at least 640x480.
 - *"Cannot find the program data":* keep the `Micropolis` program together with its `res` and `cities` drawers.
-- *Software failure when quitting:* an early crash on quit seems fixed in 0.2; if you see it, please report the error number.
-- *Slow picture:* with Picasso96 set **AsyncBlits** (`ENVARC:Picasso96/AsyncBlits` = `Yes`, or in P96Prefs): 15-20 % faster on a ZZ9000. Prefer an **8 bit** screen mode; on an Indivision ECS V4 a 16 bit mode takes almost twice as long. On a slow machine, Display > City animation off saves the most work. The game chooses its drawing method by itself (`BLIT=auto`); the `DEBUG` log shows the choice in the line `blit auto:`.
+- *Slow picture:* with Picasso96 set **AsyncBlits** (`ENVARC:Picasso96/AsyncBlits` = `Yes`, or in P96Prefs): 15-20 % faster on a ZZ9000. Prefer an **8 bit** screen mode; on an Indivision ECS V4 a 16 bit mode takes almost twice as long. On a slow machine, switching *City animation* off (Project > Settings... > Display) saves the most work. The game chooses its drawing method by itself (`BLIT=auto`); the `DEBUG` log shows the choice in the line `blit auto:`.
 - `micropolis.log` is only written with the DEBUG option; attach it to bug reports.
 
 ## Building from source
@@ -144,8 +148,9 @@ tools/release.sh             # -> out/release/Micropolis-<version>.lha
 
 `src/core` is the original simulation (copied from upstream `src/sim`, Tcl/Tk/X11 removed, changes marked
 `AMIGA`), `src/amiga` is the new front end. What is from upstream, what was replaced and what is left out on purpose is
-listed in [PORTING.md](PORTING.md). `tools/emusys.sh` boots an installed Workbench disk image
-headless in FS-UAE to test the program with RTG.
+listed in [PORTING.md](PORTING.md). `tools/bench/fsuae_run.sh` (and `winuae_run.sh`)
+boots a copy of an installed AmigaOS 3.2 disk image in FS-UAE (WinUAE) on Linux with the last build as drive `MTest:` and
+runs test commands in it (A3000 with Picasso IV, A4000 AGA, A1200, 68060).
 
 How the port was made fast on 68020 to 68060, on graphics cards and on AGA/ECS (measurements, techniques, tools to check
 them) is described in [docs/](docs/README.md) (English and German).

@@ -82,7 +82,7 @@ static struct Window *open_dialog(struct Window *parent, const char *title, int 
     return OpenWindowTags(NULL, WA_CustomScreen, (ULONG)s, WA_Left, x, WA_Top, y, WA_InnerWidth, iw, WA_InnerHeight, ih,
                           WA_Title, (ULONG)title, WA_Gadgets, (ULONG)gl,
                           WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_CloseGadget, TRUE, WA_Activate, TRUE, WA_RMBTrap, TRUE,
-                          WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_REFRESHWINDOW | IDCMP_VANILLAKEY | BUTTONIDCMP | STRINGIDCMP | MXIDCMP | CYCLEIDCMP | LISTVIEWIDCMP,
+                          WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_REFRESHWINDOW | IDCMP_VANILLAKEY | BUTTONIDCMP | STRINGIDCMP | MXIDCMP | CYCLEIDCMP | LISTVIEWIDCMP | SLIDERIDCMP,
                           TAG_DONE);
 }
 
@@ -462,4 +462,386 @@ out:
     if (vi) FreeVisualInfo(vi);
     if (nodes) FreeVec(nodes);
     return done;                                                     /* the index, -2 = cancelled, -1 = no window */
+}
+
+/* ---- the settings window ----
+ * Two columns of groups, each a ridge frame with its title on the top line: on the left Game, Messages and At program
+ * start, on the right Display and Sound. Check boxes for the switches, cycle gadgets for difficulty, language, graphics
+ * set and sound output, sliders for the two volumes. OK (Return) gives 1 with the values in st, Cancel (Esc) 0. */
+enum { SG_OK = 1, SG_CANCEL, SG_LEVEL, SG_LANG, SG_SET, SG_OUT, SG_FX, SG_AMB, SG_CHECK = 20 };
+
+static const char *const st_label[ST_N] = {
+    N_("Auto Bulldoze"), N_("Auto Budget"), N_("Disasters"), N_("In the status line"), N_("As windows"), N_("Jump to events"),
+    N_("Show start menu"), N_("Ask for screen mode"), N_("Tool icons of the set"), N_("Classic tool icons"),
+    N_("City animation"), N_("World animation"), N_("Sound"), N_("Ambient sounds"), N_("Speak tool names") };
+
+/* the groups: title, then the rows; a row is a check box (0..ST_N-1) or a gadget (-SG_...) */
+#define SROWS 7
+static const struct sgroup { const char *title; int col; signed char row[SROWS]; } sgroups[5] = {
+    { N_("Game"),             0, { ST_BULLDOZE, ST_BUDGET, ST_DISASTERS, -SG_LEVEL, 99 } },
+    { N_("Messages"),         0, { ST_MSGS, ST_NOTICES, ST_AUTOGO, 99 } },
+    { N_("At program start"), 0, { ST_STARTMENU, ST_ASKMODE, -SG_LANG, 99 } },
+    { N_("Display"),          1, { -SG_SET, ST_SETICONS, ST_CLASSIC, ST_ANIM, ST_WORLD, 99 } },
+    { N_("Sound options"),    1, { ST_SOUND, ST_AMBIENT, ST_SPEAK, -SG_OUT, -SG_FX, -SG_AMB, 99 } },
+};
+
+static int cyc_width(const char *const *l)                      /* the widest label + the cycle symbol */
+{
+    int w = 0;
+    for (; l && *l; l++) if (tlen(*l) > w) w = tlen(*l);
+    return w + 36;
+}
+
+static int lab_x[6], lab_y[6], nlab;                           /* the labels above cycle gadgets and sliders (inside the window) */
+static const char *lab_s[6];
+
+static void st_frames(struct Window *w, struct DrawInfo *dri, APTR vi, const int *gx, const int *gy, const int *gw, const int *gh, int fh)
+{
+    struct RastPort *rp = w->RPort;
+    for (int i = 0; i < nlab; i++) text_at(w, dri, w->BorderLeft + lab_x[i], w->BorderTop + lab_y[i], lab_s[i]);
+    for (int k = 0; k < 5; k++) {
+        const char *t = T(sgroups[k].title);
+        int x = w->BorderLeft + gx[k], y = w->BorderTop + gy[k];
+        DrawBevelBox(rp, x, y, gw[k], gh[k], GT_VisualInfo, (ULONG)vi, GTBB_FrameType, BBFT_RIDGE, GTBB_Recessed, TRUE, TAG_DONE);
+        SetAPen(rp, dri->dri_Pens[BACKGROUNDPEN]);
+        RectFill(rp, x + 8, y - fh / 2, x + 8 + tlen(t) + 7, y + fh / 2 + 1);   /* the title interrupts the top line */
+        text_at(w, dri, x + 12, y - fh / 2, t);
+    }
+}
+
+static const char *st_glabel(int id)                            /* the label above a cycle gadget or slider (the output has none) */
+{
+    return id == SG_LEVEL ? T("Difficulty:") : id == SG_LANG ? T("Language") : id == SG_SET ? T("Graphics set")
+         : id == SG_FX ? T("Effects volume") : id == SG_AMB ? T("Ambient volume") : NULL;
+}
+static int st_rowh(int id, int fh, int pitch) { return id >= 0 || !st_glabel(-id) ? pitch : fh + 5 + pitch; }
+
+int settings_dialog(struct Window *parent, struct settings *st, const struct newcity_hooks *h)
+{
+    struct Screen *s = parent->WScreen;
+    APTR vi = GetVisualInfoA(s, NULL);
+    struct DrawInfo *dri = GetScreenDrawInfo(s);
+    struct Gadget *gl = NULL, *g, *chk[ST_N], *outg = NULL;
+    struct NewGadget ng;
+    struct Window *w = NULL;
+    const char *lev[4];
+    int done = -1, fh = s->Font->ta_YSize, bh = fh + 6, cbh = fh + 3 > 11 ? fh + 3 : 11, pitch = (bh > cbh ? bh : cbh) + 3;
+    int bl = s->WBorLeft, bt = s->WBorTop + fh + 1;
+    int gx[5], gy[5], gw[5], gh[5], colw[2] = { 0, 0 }, lw[2] = { 0, 0 }, cw[2] = { 0, 0 }, coly[2], iw, ih, okw;
+    int slw = 100, levw;
+    struct settings v = *st;
+    lay_rp = &s->RastPort;
+    levw = tlen("100%") + 4;                                    /* (after lay_rp: the screen's font) */
+    nlab = 0;
+    memset(chk, 0, sizeof chk);
+    if (!vi || !dri) goto out;
+    for (int i = 0; i < 3; i++) lev[i] = T(lab_level[i]);
+    lev[3] = NULL;
+
+    /* widths: a column is as wide as its widest check box (26 + text), label or cycle gadget; the labels of the cycle
+     * gadgets and sliders stand above them (next to them the long ones would make the window wider than 640) */
+    for (int k = 0; k < 5; k++) {
+        int c = sgroups[k].col;
+        for (int r = 0; r < SROWS && sgroups[k].row[r] != 99; r++) {
+            int id = sgroups[k].row[r], need;
+            if (id >= 0) need = 26 + 8 + tlen(T(st_label[id]));
+            else {
+                id = -id;
+                need = id == SG_LEVEL ? cyc_width(lev) : id == SG_LANG ? cyc_width(st->lang_labels) : id == SG_SET ? cyc_width(st->set_labels)
+                     : id == SG_OUT ? cyc_width(st->out_labels) : slw + 8 + levw;
+                if (st_glabel(id) && tlen(st_glabel(id)) > need) need = tlen(st_glabel(id));
+            }
+            if (need > colw[c]) colw[c] = need;
+        }
+    }
+    (void)lw; (void)cw;
+    /* group frames: 8 px inside, the title line half a font above the first row */
+    coly[0] = coly[1] = 8 + fh / 2;
+    for (int k = 0; k < 5; k++) {
+        int c = sgroups[k].col, hh = 0;
+        for (int r = 0; r < SROWS && sgroups[k].row[r] != 99; r++) hh += st_rowh(sgroups[k].row[r], fh, pitch);
+        gx[k] = c == 0 ? 8 : 8 + colw[0] + 16 + 8;
+        gw[k] = colw[c] + 16;
+        gy[k] = coly[c];
+        gh[k] = fh / 2 + 6 + hh + 4;
+        coly[c] += gh[k] + fh + 4;
+    }
+    iw = 8 + colw[0] + 16 + 8 + colw[1] + 16 + 8;
+    ih = (coly[0] > coly[1] ? coly[0] : coly[1]) - fh + 4 + bh + 8;
+    okw = tlen(T("Cancel")) + 24;
+    if (okw < 100) okw = 100;
+
+    g = CreateContext(&gl);
+    memset(&ng, 0, sizeof ng);
+    ng.ng_VisualInfo = vi; ng.ng_TextAttr = s->Font;
+    for (int k = 0; k < 5; k++) {
+        int c = sgroups[k].col, y = bt + gy[k] + fh / 2 + 6;
+        for (int r = 0; r < SROWS && sgroups[k].row[r] != 99 && g; r++) {
+            int id = sgroups[k].row[r], x = bl + gx[k] + 8, rh = st_rowh(id, fh, pitch);
+            if (id >= 0) {
+                ng.ng_LeftEdge = x; ng.ng_TopEdge = y + (pitch - 3 - cbh) / 2; ng.ng_Width = 26; ng.ng_Height = cbh;
+                ng.ng_GadgetText = (UBYTE *)T(st_label[id]); ng.ng_Flags = PLACETEXT_RIGHT; ng.ng_GadgetID = SG_CHECK + id;
+                g = chk[id] = CreateGadget(CHECKBOX_KIND, g, &ng, GTCB_Checked, st->on[id], GTCB_Scaled, TRUE, TAG_DONE);
+                y += rh;
+                continue;
+            }
+            id = -id;
+            ng.ng_GadgetText = NULL; ng.ng_Flags = 0; ng.ng_GadgetID = id;
+            if (st_glabel(id) && nlab < 6) { lab_x[nlab] = x - bl; lab_y[nlab] = y - bt + 3; lab_s[nlab++] = st_glabel(id); }   /* drawn by st_frames, left-aligned above */
+            ng.ng_LeftEdge = x; ng.ng_TopEdge = y + rh - pitch + (pitch - 3 - bh) / 2; ng.ng_Height = bh;
+            if (id == SG_FX || id == SG_AMB) {
+                ng.ng_Width = colw[c] - 8 - levw; ng.ng_TopEdge = y + rh - pitch + (pitch - 3 - (fh + 2)) / 2; ng.ng_Height = fh + 2;
+                g = CreateGadget(SLIDER_KIND, g, &ng, GTSL_Min, 0, GTSL_Max, 100, GTSL_Level, id == SG_FX ? st->fxvol : st->ambvol,
+                                 GTSL_LevelFormat, (ULONG)"%3ld%%", GTSL_MaxLevelLen, 4, GTSL_LevelPlace, PLACETEXT_RIGHT,
+                                 GA_RelVerify, TRUE, TAG_DONE);
+            } else {
+                ng.ng_Width = colw[c];
+                g = CreateGadget(CYCLE_KIND, g, &ng, GTCY_Labels, (ULONG)(id == SG_LEVEL ? lev : id == SG_LANG ? st->lang_labels : id == SG_SET ? st->set_labels : st->out_labels),
+                                 GTCY_Active, id == SG_LEVEL ? st->level : id == SG_LANG ? st->lang : id == SG_SET ? st->tileset : st->output, TAG_DONE);
+                if (id == SG_OUT) outg = g;
+            }
+            y += rh;
+        }
+    }
+    if (g) {
+        ng.ng_Flags = PLACETEXT_IN; ng.ng_Height = bh; ng.ng_Width = okw; ng.ng_TopEdge = bt + ih - 8 - bh;
+        ng.ng_LeftEdge = bl + 8; ng.ng_GadgetText = (UBYTE *)T("OK"); ng.ng_GadgetID = SG_OK;
+        g = CreateGadget(BUTTON_KIND, g, &ng, TAG_DONE);
+        ng.ng_LeftEdge = bl + iw - 8 - okw; ng.ng_GadgetText = (UBYTE *)T("Cancel"); ng.ng_GadgetID = SG_CANCEL;
+        g = CreateGadget(BUTTON_KIND, g, &ng, TAG_DONE);
+    }
+    if (!g) goto out;
+
+    w = open_dialog(parent, T("Settings"), iw, ih, gl, -1, -1);
+    if (!w) goto out;
+    fill_bg(w, dri);
+    st_frames(w, dri, vi, gx, gy, gw, gh, fh);
+    if (h->test_shot) { h->test_shot("settings"); done = 1; }      /* test: a picture, then OK with the values unchanged */
+    int ticks_left = h->answer_self;
+    if (h->live) ModifyIDCMP(w, w->IDCMPFlags | IDCMP_INTUITICKS);   /* the ambient sounds keep playing and follow the switches and sliders */
+
+    while (done < 0) {
+        struct IntuiMessage *m;
+        while (done < 0 && (m = GT_GetIMsg(w->UserPort))) {
+            ULONG cl = m->Class; UWORD code = m->Code; struct Gadget *mg = (struct Gadget *)m->IAddress;
+            if (cl == IDCMP_REFRESHWINDOW) {
+                GT_BeginRefresh(w); GT_EndRefresh(w, TRUE);
+                fill_bg(w, dri); st_frames(w, dri, vi, gx, gy, gw, gh, fh);
+            }
+            GT_ReplyIMsg(m);
+            if (cl == IDCMP_CLOSEWINDOW) done = 0;
+            else if (cl == IDCMP_VANILLAKEY) { if (code == 27) done = 0; else if (code == 13) done = 1; }
+            else if (cl == IDCMP_INTUITICKS) { if (h->live) h->live(&v); if (h->answer_self > 0 && --ticks_left <= 0) done = 0; }   /* test: Cancel after answer_self ticks */
+            else if ((cl == IDCMP_GADGETUP || cl == IDCMP_MOUSEMOVE) && mg) {
+                if (mg->GadgetID >= SG_CHECK && mg->GadgetID < SG_CHECK + ST_N) v.on[mg->GadgetID - SG_CHECK] = (mg->Flags & GFLG_SELECTED) ? 1 : 0;
+                switch (mg->GadgetID) {
+                case SG_OK: done = 1; break;
+                case SG_CANCEL: done = 0; break;
+                case SG_LEVEL: v.level = code; break;
+                case SG_LANG: v.lang = code; break;
+                case SG_SET: v.tileset = code; break;
+                case SG_OUT: v.output = code; break;
+                case SG_FX: v.fxvol = (WORD)code; break;
+                case SG_AMB: v.ambvol = (WORD)code; break;
+                }
+                if (h->live) {
+                    int want = v.output;
+                    h->live(&v);
+                    if (v.output != want && outg) GT_SetGadgetAttrs(outg, w, NULL, GTCY_Active, v.output, TAG_DONE);   /* that AHI unit did not open: show what plays */
+                }
+            }
+        }
+        if (done >= 0) break;
+        h->refresh();
+        Wait((1UL << w->UserPort->mp_SigBit) | h->shared_sigs);
+    }
+    if (done == 1) {
+        for (int i = 0; i < ST_N; i++) if (chk[i]) v.on[i] = (chk[i]->Flags & GFLG_SELECTED) ? 1 : 0;
+        *st = v;
+    }
+out:
+    if (w) CloseWindow(w);
+    FreeGadgets(gl);
+    if (dri) FreeScreenDrawInfo(s, dri);
+    if (vi) FreeVisualInfo(vi);
+    return done;
+}
+
+/* ---- the budget window ---- */
+enum { BG_OK = 1, BG_CANCEL, BG_AUTO, BG_MINUS = 10, BG_PLUS = 20 };     /* BG_MINUS + row, BG_PLUS + row */
+
+static const char *const bd_top[4] = { N_("Taxes collected"), N_("Funds paid"), N_("Cash flow"), N_("Current funds") };
+static const char *const bd_row[4] = { N_("Tax rate"), N_("Road fund"), N_("Fire fund"), N_("Police fund") };
+
+struct bd_lay { int fh, bh, pitch, L, numw, bw, vw, cw, gx, gw, gy1, gh1, gy2, gh2, rows1, rows2, colx; };
+
+static void bd_field(struct Window *w, APTR vi, int x, int y, int fw, int fh, int bh, const char *s, int pen_bg, int pen_fg)
+{
+    struct RastPort *rp = w->RPort;
+    x += w->BorderLeft; y += w->BorderTop;
+    DrawBevelBox(rp, x, y, fw, bh, GT_VisualInfo, (ULONG)vi, GTBB_Recessed, TRUE, TAG_DONE);
+    SetAPen(rp, pen_bg);
+    RectFill(rp, x + 2, y + 1, x + fw - 3, y + bh - 2);
+    SetAPen(rp, pen_fg); SetDrMd(rp, JAM1);
+    Move(rp, x + fw - 6 - tlen(s), y + (bh - fh) / 2 + rp->TxBaseline);
+    Text(rp, (STRPTR)s, strlen(s));
+}
+
+static void bd_right(struct Window *w, struct DrawInfo *dri, int xr, int cw, int y, const char *s)   /* black text, right edge xr, column cw wide */
+{
+    struct RastPort *rp = w->RPort;
+    SetAPen(rp, dri->dri_Pens[BACKGROUNDPEN]);
+    RectFill(rp, w->BorderLeft + xr - cw, w->BorderTop + y, w->BorderLeft + xr - 1, w->BorderTop + y + rp->TxHeight - 1);   /* the old number */
+    text_at(w, dri, w->BorderLeft + xr - tlen(s), w->BorderTop + y, s);
+}
+
+static void bd_values(struct Window *w, struct DrawInfo *dri, APTR vi, const struct bd_lay *l, const struct budget_view *v)
+{
+    const char *top[4] = { v->collected, v->paid, v->flow, v->current };
+    char b[16];
+    for (int i = 0; i < 4; i++) {
+        int y = l->rows1 + i * l->pitch;
+        int fg = i == 2 && v->flow_sign < 0 ? v->pen_red : i == 2 && v->flow_sign > 0 ? v->pen_green : v->pen_text;
+        bd_field(w, vi, l->gx + l->gw - 10 - l->numw, y, l->numw, l->fh, l->bh, top[i], v->pen_field, fg);
+    }
+    for (int r = 0; r < 4; r++) {
+        int y = l->rows2 + r * l->pitch;
+        sprintf(b, "%d%%", r ? v->pct[r - 1] : v->tax);
+        bd_field(w, vi, l->colx + l->bw + 2, y, l->vw, l->fh, l->bh, b, v->pen_field, v->pen_text);
+        if (r) {
+            int ty = y + (l->bh - l->fh) / 2, cx = l->colx + 2 * l->bw + l->vw + 4 + 12;
+            bd_right(w, dri, cx + l->cw, l->cw, ty, v->want[r - 1]);
+            bd_right(w, dri, cx + l->cw + 8 + l->cw, l->cw, ty, v->got[r - 1]);
+        }
+    }
+}
+
+static void bd_frames(struct Window *w, struct DrawInfo *dri, APTR vi, const struct bd_lay *l, const struct budget_view *v)
+{
+    struct RastPort *rp = w->RPort;
+    char t1[48];
+    const char *title[2] = { t1, T("Tax and funds") };
+    int gy[2] = { l->gy1, l->gy2 }, gh[2] = { l->gh1, l->gh2 };
+    if (v->year) sprintf(t1, T("Annual statement %d"), v->year); else strcpy(t1, T("Annual statement"));
+    for (int k = 0; k < 2; k++) {
+        int x = w->BorderLeft + l->gx, y = w->BorderTop + gy[k];
+        DrawBevelBox(rp, x, y, l->gw, gh[k], GT_VisualInfo, (ULONG)vi, GTBB_FrameType, BBFT_RIDGE, GTBB_Recessed, TRUE, TAG_DONE);
+        SetAPen(rp, dri->dri_Pens[BACKGROUNDPEN]);
+        RectFill(rp, x + 8, y - l->fh / 2, x + 8 + tlen(title[k]) + 7, y + l->fh / 2 + 1);
+        text_at(w, dri, x + 12, y - l->fh / 2, title[k]);
+    }
+    for (int i = 0; i < 4; i++) {
+        text_at(w, dri, w->BorderLeft + l->gx + 10, w->BorderTop + l->rows1 + i * l->pitch + (l->bh - l->fh) / 2, T(bd_top[i]));
+        text_at(w, dri, w->BorderLeft + l->gx + 10, w->BorderTop + l->rows2 + i * l->pitch + (l->bh - l->fh) / 2, T(bd_row[i]));
+    }
+    {   int cx = l->colx + 2 * l->bw + l->vw + 4 + 12, hy = l->rows2 - l->fh - 4;     /* column headings */
+        text_at(w, dri, w->BorderLeft + cx + l->cw - tlen(T("needed")), w->BorderTop + hy, T("needed"));
+        text_at(w, dri, w->BorderLeft + cx + 2 * l->cw + 8 - tlen(T("paid")), w->BorderTop + hy, T("paid"));
+    }
+    bd_values(w, dri, vi, l, v);
+}
+
+int budget_dialog(struct Window *parent, struct budget_view *b, const struct newcity_hooks *h)
+{
+    struct Screen *s = parent->WScreen;
+    APTR vi = GetVisualInfoA(s, NULL);
+    struct DrawInfo *dri = GetScreenDrawInfo(s);
+    struct Gadget *gl = NULL, *g, *autog = NULL;
+    struct NewGadget ng;
+    struct Window *w = NULL;
+    struct bd_lay l;
+    struct budget_view v = *b;
+    int done = -1, iw, ih, okw, cbh, need;
+    lay_rp = &s->RastPort;
+    if (!vi || !dri) goto out;
+    memset(&l, 0, sizeof l);
+    l.fh = s->Font->ta_YSize; l.bh = l.fh + 6; l.pitch = l.bh + 4;
+    cbh = l.fh + 3 > 11 ? l.fh + 3 : 11;
+    for (int i = 0; i < 4; i++) { if (tlen(T(bd_top[i])) > l.L) l.L = tlen(T(bd_top[i])); if (tlen(T(bd_row[i])) > l.L) l.L = tlen(T(bd_row[i])); }
+    l.numw = tlen("-$999,999,999") + 12;
+    l.bw = tlen("+") + 14; if (l.bw < 20) l.bw = 20;
+    l.vw = tlen("100%") + 12;
+    l.cw = tlen("$9,999,999");
+    if (tlen(T("needed")) > l.cw) l.cw = tlen(T("needed"));
+    if (tlen(T("paid")) > l.cw) l.cw = tlen(T("paid"));
+    l.gx = 8;
+    l.colx = l.gx + 10 + l.L + 12;
+    l.gw = l.colx - l.gx + 2 * l.bw + l.vw + 4 + 12 + 2 * l.cw + 8 + 10;
+    need = 10 + l.L + 12 + l.numw + 10; if (need > l.gw) l.gw = need;
+    need = 10 + 26 + 8 + tlen(T("Auto Budget (every year without this window)")) + 10; if (need > l.gw) l.gw = need;
+    l.gy1 = 8 + l.fh / 2;
+    l.rows1 = l.gy1 + l.fh / 2 + 6;
+    l.gh1 = l.fh / 2 + 6 + 4 * l.pitch + 2;
+    l.gy2 = l.gy1 + l.gh1 + l.fh + 4;
+    l.rows2 = l.gy2 + l.fh / 2 + 6 + l.fh + 4;
+    l.gh2 = l.fh / 2 + 6 + l.fh + 4 + 5 * l.pitch + 2;
+    okw = tlen(T("Cancel")) + 24; if (tlen(T("Continue")) + 24 > okw) okw = tlen(T("Continue")) + 24; if (okw < 100) okw = 100;
+    iw = l.gx + l.gw + 8;
+    ih = l.gy2 + l.gh2 + 8 + l.bh + 8;
+
+    g = CreateContext(&gl);
+    memset(&ng, 0, sizeof ng);
+    ng.ng_VisualInfo = vi; ng.ng_TextAttr = s->Font;
+    {   int bl = s->WBorLeft, bt = s->WBorTop + l.fh + 1;
+        for (int r = 0; r < 4 && g; r++) {
+            ng.ng_TopEdge = bt + l.rows2 + r * l.pitch; ng.ng_Height = l.bh; ng.ng_Width = l.bw; ng.ng_Flags = PLACETEXT_IN;
+            ng.ng_LeftEdge = bl + l.colx; ng.ng_GadgetText = (UBYTE *)"-"; ng.ng_GadgetID = BG_MINUS + r;
+            g = CreateGadget(BUTTON_KIND, g, &ng, TAG_DONE);
+            ng.ng_LeftEdge = bl + l.colx + l.bw + 2 + l.vw + 2; ng.ng_GadgetText = (UBYTE *)"+"; ng.ng_GadgetID = BG_PLUS + r;
+            g = CreateGadget(BUTTON_KIND, g, &ng, TAG_DONE);
+        }
+        if (g) {
+            ng.ng_LeftEdge = bl + l.gx + 10; ng.ng_TopEdge = bt + l.rows2 + 4 * l.pitch + (l.bh - cbh) / 2; ng.ng_Width = 26; ng.ng_Height = cbh;
+            ng.ng_GadgetText = (UBYTE *)T("Auto Budget (every year without this window)"); ng.ng_Flags = PLACETEXT_RIGHT; ng.ng_GadgetID = BG_AUTO;
+            g = autog = CreateGadget(CHECKBOX_KIND, g, &ng, GTCB_Checked, v.autob, GTCB_Scaled, TRUE, TAG_DONE);
+        }
+        if (g) {
+            ng.ng_Flags = PLACETEXT_IN; ng.ng_Height = l.bh; ng.ng_Width = okw; ng.ng_TopEdge = bt + ih - 8 - l.bh;
+            ng.ng_LeftEdge = bl + 8; ng.ng_GadgetText = (UBYTE *)T("Continue"); ng.ng_GadgetID = BG_OK;
+            g = CreateGadget(BUTTON_KIND, g, &ng, TAG_DONE);
+            ng.ng_LeftEdge = bl + iw - 8 - okw; ng.ng_GadgetText = (UBYTE *)T("Cancel"); ng.ng_GadgetID = BG_CANCEL;
+            g = CreateGadget(BUTTON_KIND, g, &ng, TAG_DONE);
+        }
+    }
+    if (!g) goto out;
+
+    w = open_dialog(parent, T("Budget"), iw, ih, gl, -1, -1);
+    if (!w) goto out;
+    fill_bg(w, dri);
+    bd_frames(w, dri, vi, &l, &v);
+    if (h->test_shot) { h->test_shot("budget"); done = 1; }       /* test: a picture, then Continue */
+    if (h->tick) ModifyIDCMP(w, w->IDCMPFlags | IDCMP_INTUITICKS);
+
+    while (done < 0) {
+        struct IntuiMessage *m;
+        while (done < 0 && (m = GT_GetIMsg(w->UserPort))) {
+            ULONG cl = m->Class; UWORD code = m->Code; struct Gadget *mg = (struct Gadget *)m->IAddress;
+            if (cl == IDCMP_REFRESHWINDOW) {
+                GT_BeginRefresh(w); GT_EndRefresh(w, TRUE);
+                fill_bg(w, dri); bd_frames(w, dri, vi, &l, &v);
+            }
+            GT_ReplyIMsg(m);
+            if (cl == IDCMP_CLOSEWINDOW) done = 1;                     /* the close gadget means Continue, as before */
+            else if (cl == IDCMP_VANILLAKEY) { if (code == 27) done = 0; else if (code == 13) done = 1; }
+            else if (cl == IDCMP_INTUITICKS) { if (h->tick) h->tick(); }
+            else if (cl == IDCMP_GADGETUP && mg) {
+                int id = mg->GadgetID;
+                if (id == BG_OK) done = 1;
+                else if (id == BG_CANCEL) done = 0;
+                else if (id >= BG_MINUS && id < BG_MINUS + 4 && h->step) { h->step(&v, id - BG_MINUS, -1); bd_values(w, dri, vi, &l, &v); }
+                else if (id >= BG_PLUS && id < BG_PLUS + 4 && h->step) { h->step(&v, id - BG_PLUS, 1); bd_values(w, dri, vi, &l, &v); }
+            }
+        }
+        if (done >= 0) break;
+        h->refresh();
+        Wait((1UL << w->UserPort->mp_SigBit) | h->shared_sigs);
+    }
+    v.autob = autog && (autog->Flags & GFLG_SELECTED) ? 1 : 0;
+    *b = v;
+out:
+    if (w) CloseWindow(w);
+    FreeGadgets(gl);
+    if (dri) FreeScreenDrawInfo(s, dri);
+    if (vi) FreeVisualInfo(vi);
+    return done;
 }

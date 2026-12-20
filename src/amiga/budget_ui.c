@@ -1,7 +1,7 @@
-/* Budget panel: modal overlay drawn into the frame buffer. The simulation core pauses itself and
- * sends "UIShowBudgetAndWait"; the numbers come from its "UISetBudget*" notifications, the
- * settings (tax rate, road/fire/police funding) are the core's own globals. Mirrors upstream
- * res/wbudget.tcl + the Budget* procs in res/micropolis.tcl. */
+/* Budget: the core pauses itself and sends "UIShowBudgetAndWait"; budget_show remembers the figures of that moment and
+ * main opens the GadTools window (budget_dialog in newcity_ui.c) from its loop. The settings (tax rate, road/fire/police
+ * funding) are the core's own globals; - and + change them at once, Cancel puts the old ones back, Continue resumes.
+ * Mirrors upstream res/wbudget.tcl + the Budget* procs in res/micropolis.tcl. */
 #define GetSprite sim_GetSprite
 #include "sim.h"
 #include "ui.h"
@@ -11,6 +11,7 @@
 #include "l10n.h"
 #include "gfx.h"
 #include "budget_ui.h"
+#include "newcity_ui.h"
 
 extern float roadPercent, policePercent, firePercent;
 extern QUAD roadMaxValue, policeMaxValue, fireMaxValue;
@@ -19,133 +20,60 @@ void UpdateBudget(void);
 void UpdateBudgetWindow(void);
 void Resume(void);
 void drawBudgetWindow(void);
+int makeDollarDecimalStr(char *numStr, char *dollarStr);
+extern QUAD roadValue, policeValue, fireValue;
 
-int budget_visible;
+int budget_pending;                               /* the core asked for the budget: main opens the window */
 
-/* panel geometry (frame buffer pixels) */
-#define PX 120
-#define PY 80
-#define PW 400
-#define PH 320
-#define ROW_TAX    (PY + 150)
-#define ROW_ROAD   (PY + 186)
-#define ROW_FIRE   (PY + 222)
-#define ROW_POLICE (PY + 258)
-#define BTN_Y      (PY + 288)
-#define MINUS_X    (PX + 150)
-#define PLUS_X     (PX + 232)
-#define STEP_W 28
-#define STEP_H 20
-
-static char flow[24], previous[24], current[24], collected[24];
 static short old_tax;
 static int old_road, old_fire, old_police;
+static long snap_tax, snap_paid, snap_funds;        /* the figures when the core asked (it spends right after that) */
 
-static void get_braced(const char *s, int n, char *out, size_t max)
-{
-    out[0] = 0;
-    while (n-- >= 0) {
-        s = strchr(s, '{');
-        if (!s) return;
-        if (n < 0) {
-            const char *e = strchr(s, '}');
-            size_t len = e ? (size_t)(e - s - 1) : 0;
-            if (len >= max) len = max - 1;
-            memcpy(out, s + 1, len); out[len] = 0;
-            return;
-        }
-        s = strchr(s, '}');
-        if (!s) return;
-    }
-}
+void budget_set_totals(const char *cmd) { (void)cmd; }   /* the figures are taken from the core's globals in budget_show */
+void budget_set_values(const char *cmd) { (void)cmd; }
 
-void budget_set_totals(const char *cmd)
-{
-    get_braced(cmd, 0, flow, sizeof flow);
-    get_braced(cmd, 1, previous, sizeof previous);
-    get_braced(cmd, 2, current, sizeof current);
-    get_braced(cmd, 3, collected, sizeof collected);
-}
-
-void budget_set_values(const char *cmd) {}      /* percentages are read from the core's globals */
+static int pct_of(float f) { return (int)(f * 100.0 + 0.5); }
 
 void budget_show(void)
 {
-    if (!budget_visible) {                      /* remember the values for "Cancel" (as upstream's BudgetReset) */
+    if (!budget_pending) {                          /* remember the values for "Cancel" (as upstream's BudgetReset) */
         old_tax = CityTax;
-        old_road = (int)(roadPercent * 100.0 + 0.5);
-        old_fire = (int)(firePercent * 100.0 + 0.5);
-        old_police = (int)(policePercent * 100.0 + 0.5);
+        old_road = pct_of(roadPercent); old_fire = pct_of(firePercent); old_police = pct_of(policePercent);
+        snap_tax = TaxFund; snap_paid = (long)roadValue + (long)fireValue + (long)policeValue; snap_funds = TotalFunds;
     }
-    budget_visible = 1;
-    UpdateBudget();
-    UpdateBudgetWindow();
+    budget_pending = 1;
 }
 
-static void rect(UBYTE *fb, int stride, int x, int y, int w, int h, UBYTE c)
+static void dollars(long n, char *out, int sign)    /* $1,234 (makeDollarDecimalStr), with + or - when sign; out has 24 bytes */
 {
-    for (int j = 0; j < h; j++) memset(fb + (y + j) * stride + x, c, w);
+    char num[24], d[64];
+    sprintf(num, "%ld", n < 0 ? -n : n);
+    makeDollarDecimalStr(num, d);
+    out[0] = sign && n < 0 ? '-' : sign && n > 0 ? '+' : 0;
+    {   int o = out[0] ? 1 : 0;                        /* a long can have 13 characters with its commas: it fits */
+        for (int i = 0; d[i] && o < 23; i++) out[o++] = d[i];
+        out[o] = 0;
+    }
 }
 
-static void stepper(UBYTE *fb, int stride, int row)
+void budget_fill(struct budget_view *v)
 {
-    rect(fb, stride, MINUS_X, row, STEP_W, STEP_H, PEN_BTN);
-    rect(fb, stride, PLUS_X, row, STEP_W, STEP_H, PEN_BTN);
-}
-
-void budget_draw(UBYTE *fb, int stride)
-{
-    if (!budget_visible) return;
-    rect(fb, stride, PX - 2, PY - 2, PW + 4, PH + 4, PEN_TEXT);
-    rect(fb, stride, PX, PY, PW, PH, PEN_BAR);
-    stepper(fb, stride, ROW_TAX - 14);
-    stepper(fb, stride, ROW_ROAD - 14);
-    stepper(fb, stride, ROW_FIRE - 14);
-    stepper(fb, stride, ROW_POLICE - 14);
-    rect(fb, stride, PX + 40, BTN_Y, 140, 24, PEN_SEL);
-    rect(fb, stride, PX + 220, BTN_Y, 140, 24, PEN_BTN);
-}
-
-#define put(rp, x, y, s) gfx_print((x), (y), (s))
-#define SetAPen(rp, c) gfx_fg(c)
-#define SetBPen(rp, c) gfx_bg(c)
-static UBYTE cur_fg = PEN_TEXT, cur_bg = PEN_BAR;
-static void gfx_fg(UBYTE c) { cur_fg = c; gfx_colors(cur_fg, cur_bg); }
-static void gfx_bg(UBYTE c) { cur_bg = c; gfx_colors(cur_fg, cur_bg); }
-
-void budget_text(void)
-{
-    void *rp = 0; (void)rp;
-    char b[60];
-    if (!budget_visible) return;
-    SetAPen(rp, PEN_TEXT);
-    SetBPen(rp, PEN_BAR);
-    gfx_print_c(PX + 200, PY + 22, T("B U D G E T"));
-    put(rp, PX + 16, PY + 52, T("Taxes collected")); gfx_print_r(PX + 16 + 34 * 8, PY + 52, collected);
-    put(rp, PX + 16, PY + 72, T("Cash flow")); gfx_print_r(PX + 16 + 34 * 8, PY + 72, flow);
-    put(rp, PX + 16, PY + 92, T("Previous funds")); gfx_print_r(PX + 16 + 34 * 8, PY + 92, previous);
-    put(rp, PX + 16, PY + 112, T("Current funds")); gfx_print_r(PX + 16 + 34 * 8, PY + 112, current);
-
-    SetBPen(rp, PEN_BTN);                            /* the +/- labels sit on the buttons */
-    put(rp, MINUS_X + 10, ROW_TAX, "-");  put(rp, PLUS_X + 10, ROW_TAX, "+");
-    SetBPen(rp, PEN_BAR);
-    put(rp, PX + 16, ROW_TAX, T("Tax rate"));
-    sprintf(b, "%3d%%", (int)CityTax);  put(rp, PX + 188, ROW_TAX, b);
-
-    SetBPen(rp, PEN_BTN);
-    put(rp, MINUS_X + 10, ROW_ROAD, "-");   put(rp, PLUS_X + 10, ROW_ROAD, "+");
-    put(rp, MINUS_X + 10, ROW_FIRE, "-");   put(rp, PLUS_X + 10, ROW_FIRE, "+");
-    put(rp, MINUS_X + 10, ROW_POLICE, "-"); put(rp, PLUS_X + 10, ROW_POLICE, "+");
-    SetBPen(rp, PEN_BAR);
-    put(rp, PX + 16, ROW_ROAD, T("Road fund"));
-    sprintf(b, "%3d%%", (int)(roadPercent * 100.0 + 0.5));   put(rp, PX + 188, ROW_ROAD, b);
-    put(rp, PX + 16, ROW_FIRE, T("Fire fund"));
-    sprintf(b, "%3d%%", (int)(firePercent * 100.0 + 0.5));   put(rp, PX + 188, ROW_FIRE, b);
-    put(rp, PX + 16, ROW_POLICE, T("Police fund"));
-    sprintf(b, "%3d%%", (int)(policePercent * 100.0 + 0.5)); put(rp, PX + 188, ROW_POLICE, b);
-
-    SetBPen(rp, PEN_SEL);   gfx_print_c(PX + 110, BTN_Y + 16, T("Continue"));
-    SetBPen(rp, PEN_BTN);   gfx_print_c(PX + 290, BTN_Y + 16, T("Cancel"));
+    long flow = snap_tax - snap_paid;
+    QUAD maxv[3] = { roadMaxValue, fireMaxValue, policeMaxValue };
+    float pc[3] = { roadPercent, firePercent, policePercent };
+    v->year = CityTime >= 48 ? (int)(CityTime / 48) + (int)StartingYear - 1 : 0;   /* taxes are collected at the start of a year: the year before */
+    dollars(snap_tax, v->collected, 0);
+    dollars(-snap_paid, v->paid, snap_paid != 0);
+    dollars(flow, v->flow, 1);
+    v->flow_sign = flow < 0 ? -1 : flow > 0 ? 1 : 0;
+    dollars(snap_funds + flow, v->current, 0);
+    v->tax = CityTax;
+    for (int i = 0; i < 3; i++) {
+        v->pct[i] = pct_of(pc[i]);
+        dollars((long)maxv[i], v->want[i], 0);
+        dollars((long)((float)maxv[i] * pc[i]), v->got[i], 0);
+    }
+    v->autob = autoBudget != 0;
 }
 
 static void set_tax(int t)
@@ -184,32 +112,26 @@ static void set_police(int p)
     UpdateFundEffects(); Kick();
 }
 
-static void close_budget(int keep)
+void budget_step(void *p, int row, int d)            /* - / + : tax by 1, funds by 5 percent */
+{
+    if (row == 0) set_tax(CityTax + d);
+    else if (row == 1) set_road(pct_of(roadPercent) + 5 * d);
+    else if (row == 2) set_fire(pct_of(firePercent) + 5 * d);
+    else if (row == 3) set_police(pct_of(policePercent) + 5 * d);
+    UpdateBudget(); UpdateBudgetWindow();
+    budget_fill((struct budget_view *)p);
+}
+
+void budget_close(int keep, int autob)
 {
     if (!keep) {
         set_tax(old_tax); set_road(old_road); set_fire(old_fire); set_police(old_police);
         ClearMes(); SendMes(0);
+    } else if ((autoBudget != 0) != (autob != 0)) {
+        autoBudget = autob ? 1 : 0;
+        MustUpdateOptions = 1;
     }
-    budget_visible = 0;
-    Resume();
-}
-
-void budget_key_close(void) { if (budget_visible) close_budget(1); }
-
-int budget_click(int x, int y)
-{
-    int pct;
-    if (!budget_visible) return 0;
-    int minus_hit = x >= MINUS_X && x < MINUS_X + STEP_W;
-    int plus_hit = x >= PLUS_X && x < PLUS_X + STEP_W;
-    int d = minus_hit ? -1 : plus_hit ? 1 : 0;
-#define IN_ROW(r) (y >= (r) - 14 && y < (r) - 14 + STEP_H)
-    if (d && IN_ROW(ROW_TAX)) set_tax(CityTax + d);
-    else if (d && IN_ROW(ROW_ROAD))   { pct = (int)(roadPercent * 100.0 + 0.5);   set_road(pct + 5 * d); }
-    else if (d && IN_ROW(ROW_FIRE))   { pct = (int)(firePercent * 100.0 + 0.5);   set_fire(pct + 5 * d); }
-    else if (d && IN_ROW(ROW_POLICE)) { pct = (int)(policePercent * 100.0 + 0.5); set_police(pct + 5 * d); }
-    else if (y >= BTN_Y && y < BTN_Y + 24 && x >= PX + 40 && x < PX + 180) close_budget(1);
-    else if (y >= BTN_Y && y < BTN_Y + 24 && x >= PX + 220 && x < PX + 360) close_budget(0);
+    budget_pending = 0;
     UpdateBudget(); UpdateBudgetWindow();
-    return 1;
+    Resume();
 }

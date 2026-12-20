@@ -16,6 +16,7 @@
   @{" Narzedzia budowy     " link TOOLS}
   @{" Klawiatura i mysz    " link KEYS}
   @{" Okna                 " link WINDOWS}
+  @{" Ocena miasta         " link EVALUATION}
   @{" Menu                 " link MENUS}
   @{" Animacja             " link ANIMATION}
   @{" Paski R C I          " link DEMAND}
@@ -61,7 +62,7 @@
   Gumka       usuwa dotkniete linie kredy
 
   Drogi i linie nad woda buduje sie jako mosty i kosztuja wiecej.
-  Auto-burzenie (menu Opcje > Gra) usuwa gruz automatycznie.
+  Auto-burzenie (Projekt > Ustawienia..., grupa Gra) usuwa gruz automatycznie.
 @endnode
 
 @node KEYS "Klawiatura i mysz"
@@ -90,12 +91,63 @@
   zamykaj gadzetem zamkniecia (gadzet zamkniecia budzetu oznacza Dalej).
 
   Pasek tytulu ekranu mozna przeciagnac w dol, aby zobaczyc Workbench.
+
+  Co pokazuje okno oceny: @{"Ocena miasta" link EVALUATION}.
+@endnode
+
+@node EVALUATION "Ocena miasta"
+@toc MAIN
+
+  Raz w roku gra ocenia miasto (menu Okna/Ocena, klawisz E).
+
+  @{b}Ankieta@{ub}: pytanych jest do 100 mieszkancow. "Czy burmistrz dobrze
+  sie sprawuje?" daje paski tak / nie. Potem kazdy mieszkaniec moze
+  wskazac problem; procent to udzial mieszkancow, ktorzy go wskazali.
+  To losowa ankieta: pokazuje, co ludziom najbardziej przeszkadza w
+  porownaniu z innymi problemami, i co roku troche sie zmienia.
+
+  @{b}Krytycznosc@{ub}: pasek przy kazdym z czterech najwiekszych problemow pokazuje
+  wartosc, ktora liczy sama gra (0-255, pelny pasek = 255). W ankiecie
+  problem jest wskazywany z prawdopodobienstwem wartosc / 300.
+
+    Przestepczosc     srednia przestepczosc w miescie
+    Zanieczyszczenie  srednie zanieczyszczenie
+    Koszty mieszkan   sredni wartosc gruntu x 0,7
+    Podatki           stawka podatku x 10 (7 % = 70)
+    Ruch              srednie natezenie ruchu x 2,4
+    Bezrobocie        (mieszkancy / (8 x miejsca pracy w handlu i
+                      przemysle) - 1) x 255, 0 gdy pracy jest dosc
+    Pozary            liczba pozarow x 5
+
+  @{b}Kolory@{ub}: czerwony powyzej granicy, od ktorej gra sama wyswietla
+  komunikat, zielony ponizej:
+
+    Przestepczosc     powyzej 100   "Przestepczosc bardzo wysoka."
+    Zanieczyszczenie  powyzej 60    "Zanieczyszczenie bardzo wysokie."
+    Ruch              powyzej 60    "Zgloszono czeste korki."
+    Podatki           powyzej 12 %  "Mieszkancy wsciekli. Podatki za wysokie."
+
+  Koszty mieszkan, bezrobocie i pozary nie maja w grze takiej granicy:
+  ich pasek jest niebieski.
+
+  @{b}Wynik ogolny@{ub} (0-1000): siedem wartosci jest sumowanych i dzielonych
+  przez 3 (najwyzej 256); wynik zaczyna sie od (256 - to) x 4. Potem jest
+  obnizany, gdy strefy potrzebuja stadionu, portu lub lotniska, gdy
+  drogi, policja lub straz dostaja za malo pieniedzy i gdy popyt jest
+  mocno ujemny. "Zmiana roczna" to roznica wobec poprzedniego roku.
+
+  @{b}Wartosc majatku@{ub}: wartosc tego, co miasto zbudowalo - droga
+  $5,000 i tor $10,000 na pole, posterunek policji i strazy $1,000,000,
+  szpital $400,000, stadion i elektrownia weglowa $3,000,000, port
+  $5,000,000, elektrownia atomowa $6,000,000, lotnisko $10,000,000. Nie
+  liczy sie do wyniku.
 @endnode
 
 @node MENUS "Menu"
 @toc MAIN
 
-  Projekt      nowe miasto, wczytaj, zapisz, cofnij / ponow, O programie, Pomoc, zakoncz
+  Projekt      nowe miasto, wczytaj, zapisz, ustawienia, cofnij / ponow, O
+               programie, Pomoc, zakoncz
                (Wczytaj importuje tez miasta z oryginalnego SimCity na Amige
                i Atari ST, pliki bez rozszerzenia; zapisuje sie je jako nowy
                plik .cty)
@@ -104,16 +156,23 @@
                ustawienia: drzewa, jeziora, rzeki i wyspa (losowo lub stala
                ilosc; zapamietane). "Nowy teren" tworzy mape z tymi
                ustawieniami, "Uzyj tej mapy" zaczyna miasto na pokazanej.
+               "Ustawienia..." (Amiga+P, pod "Zapisz miasto jako...") otwiera
+               jedno okno ze wszystkimi ustawieniami w pieciu grupach. Gra:
+               auto-burzenie, auto-budzet, katastrofy i poziom Latwy / Sredni
+               / Trudny (srodki na start nowego miasta). Komunikaty: w linii
+               stanu, jako okna, skok do zdarzen. Przy starcie programu: pokaz
+               menu startowe, pytaj o tryb ekranu, jezyk Automatycznie
+               (ustawienie systemu) / English / Deutsch / Polski (od
+               nastepnego uruchomienia). Wyglad: zestaw grafiki, ikony
+               narzedzi z zestawu, klasyczne ikony narzedzi, animacja miasta,
+               animacja swiata. Ustawienia dzwieku: dzwiek, dzwieki tla, nazwy
+               narzedzi glosem, wyjscie (system lub AHI jednostka 0-3) i
+               glosnosc efektow i tla. Dzwiek, glosnosc i wyjscie dzialaja od
+               razu, gdy okno jest otwarte. OK (Return) przyjmuje i zapisuje
+               zmiany, Anuluj (Esc) zostawia wszystko bez zmian.
   Tempo        pauza / zolw / wolno / srednio / szybko; zapisane miasto
                zachowuje swoje tempo (zapisane w pauzie: zaczyna srednio)
-  Opcje        Gra: auto-burzenie, auto-budzet, katastrofy i poziom Latwy /
-               Sredni / Trudny (srodki na start nowego miasta). Komunikaty:
-               w linii stanu, jako okna, skok do zdarzen. Opcje dzwieku (okno
-               z przelacznikami, suwakami glosnosci i wyjsciem: system lub
-               AHI). Jezyk: Automatycznie (ustawienie systemu) / English /
-               Deutsch / Polski (od nastepnego uruchomienia). Przy starcie
-               programu: pokaz menu startowe, pytaj o tryb ekranu.
-  Wyglad       animacja miasta, animacja swiata, klasyczne ikony narzedzi i:
+  Wyglad       zestaw grafiki i zarzadzanie nim:
   Zestaw grafiki  Micropolis albo zestaw z dyskietek "SimCity Graphics
                Set 1 & 2" oryginalnego SimCity na Amige (Ancient Asia, Medieval
                Times, Wild West, Future USA, Future Europe, Moon Colony i
@@ -147,7 +206,22 @@
                obowiazuje Micropolis. Oryginalny zestaw grafiki Micropolis
                jest wbudowany w gre, nie ma go na liscie i nie mozna go
                usunac.
-  Okna         budzet, ocena, wykresy
+  Okna         budzet, ocena, wykresy. Okno budzetu pokazuje bilans roczny
+               (podatki, zaplacone fundusze, przeplyw gotowki na czerwono lub
+               zielono, obecne srodki), a pod nim stawke podatku i fundusze
+               drog, strazy i policji z - i + (podatek o 1 %, fundusze o 5 %),
+               ile kazdy fundusz potrzebuje i ile dostaje, oraz przelacznik
+               auto-budzet. Dalej (Return lub gadzet zamkniecia) zachowuje
+               ustawienia, Anuluj (Esc) przywraca poprzednie. Okno oceny
+               pokazuje opinie publiczna (tak / nie jako paski), najwieksze
+               problemy jako paski, statystyki i wynik ogolny ze zmiana roczna
+               i paskiem w skali 0-1000; zostaje otwarte, gdy gra trwa, i
+               podaza za coroczna ocena. Okno wykresow pokazuje strefy
+               mieszkalne, handel, przemysl, pieniadze, przestepczosc i
+               zanieczyszczenie z ostatnich 10 lub 120 lat, z latami pod
+               spodem; pola wyboru (lub klik na nazwe) pokazuja i ukrywaja
+               kazda krzywa. Ono tez zostaje otwarte i co miesiac gry dostaje
+               nowa wartosc.
   Mapa         widoki: energia, ruch, zanieczyszczenie, przestepczosc ...
   Katastrofy   pozar, powodz, tornado, trzesienie ziemi, potwor, awaria reaktora
 @endnode
@@ -155,7 +229,7 @@
 @node ANIMATION "Animacja"
 @toc MAIN
 
-  Wyglad/Animacja miasta wlacza animowane kafelki miasta: ruch na drogach, dym,
+  Animacja miasta (Projekt > Ustawienia..., grupa Wyglad) wlacza animowane kafelki miasta: ruch na drogach, dym,
   wode, ogien i wybuchy. Samochody sa czescia kafelkow drog, a nie osobnymi
   pojazdami: gdy animacja jest wylaczona, droga zmienia obraz tylko wtedy, gdy
   symulacja stwierdzi tam wiekszy lub mniejszy ruch, wiec ruch wydaje sie
@@ -163,7 +237,7 @@
   oryginalnej grze, poniewaz naleza do symulacji (katastrofy pociagow i
   samolotow, meldunki helikoptera o ruchu).
 
-  Wyglad/Animacja swiata wlacza przyboj wzdluz wybrzezy (fale, ktore nadchodza
+  Animacja swiata wlacza przyboj wzdluz wybrzezy (fale, ktore nadchodza
   i cofaja sie) oraz podmuchy wiatru nad lasami. Sa oddzielne, aby wolny
   komputer mogl zrezygnowac z drugiej.
 @endnode
@@ -174,6 +248,28 @@
   Trzy paski pod ikonami narzedzi (po lewej) pokazuja zapotrzebowanie na strefy
   mieszkalne (R), handlowe (C) i przemyslowe (I). W gore znaczy, ze
   mieszkancy chca wiecej, w dol, ze jest ich za duzo.
+
+  Pod przyciskami predkosci jest mala mapa calego miasta. Bialy prostokat
+  to fragment widoczny na ekranie; klikniecie lub przeciagniecie w mapie
+  przewija tam widok. Klikniecie prawym przyciskiem myszy zmienia widok
+  mapy (jego nazwa pojawia sie w pasku stanu, widok zostaje na nastepne
+  uruchomienie):
+
+    Problemy     domyslnie: wolny teren ciemnoszary, las ciemnozielony,
+                 woda ciemnoniebieska, drogi, tory i linie energetyczne
+                 srednioszare, budynki jasnoszare. Strefy bez pradu migaja
+                 na czerwono; pozary, powodzie, promieniowanie, potwor i
+                 tornado migaja na pomaranczowo.
+    Strefy       mieszkalne jasnozielone, handlowe niebieskie, przemyslowe
+                 zolte.
+    Ruch, Zanieczyszczenie, Przestepczosc, Wartosc gruntu
+                 poziomy mapy przegladowej (jasnoszary, zolty,
+                 pomaranczowy, czerwony = niski do bardzo wysokiego).
+
+  Jeden piksel na pole, gdy jest miejsce (od 512 linii), przy 480 liniach
+  jeden piksel na 2 x 2 pola; gdy i to sie nie miesci, mapy nie ma. Jest
+  rysowana raz na miesiac gry, po budowie i gdy przewijanie ustaje; widok
+  Problemy takze dwa razy na sekunde.
 @endnode
 
 @node SCENARIOS "Scenariusze"
@@ -194,8 +290,8 @@
   Na starcie requester pokazuje uzyteczne tryby: tryby RTG (od 640x480 do
   800x600) oraz, bez karty graficznej, tryby ukladu Amigi (AGA 256 kolorow,
   OCS/ECS 16 kolorow; od 640x400, np. PAL:High Res Laced). Mozna wybrac
-  "Zawsze uzywac"; Opcje/Przy starcie programu/Pytaj o tryb ekranu wlacza pytanie
-  ponownie.
+  "Zawsze uzywac"; "Pytaj o tryb ekranu" w Projekt > Ustawienia...
+  wlacza pytanie ponownie.
 
   Ustawienia sa w ENVARC:Micropolis.prefs. ToolTypes ikony:
   SIZE=800x600 (staly rozmiar, bez pytania), CITY=<plik> (otwiera go od razu,
@@ -209,8 +305,8 @@
   Szybszy obraz: w Picasso96 wlaczyc AsyncBlits (w P96Prefs albo
   ENVARC:Picasso96/AsyncBlits = Yes), na ZZ9000 okolo 15-20 % szybciej.
   Wybrac tryb ekranu 8-bitowy: na Indivision ECS V4 tryb 16-bitowy trwa
-  prawie dwa razy dluzej. Na wolnym komputerze wylaczenie Opcje/Animacja
-  miasta oszczedza najwiecej pracy.
+  prawie dwa razy dluzej. Na wolnym komputerze wylaczenie animacji miasta
+  (Ustawienia) oszczedza najwiecej pracy.
 @endnode
 
 @node CHEATS "Slowa-cheaty"

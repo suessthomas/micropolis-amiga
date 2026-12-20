@@ -18,7 +18,7 @@ REQUIREMENTS
 ------------
 - AmigaOS 3.x, Kickstart 3.2 recommended, 68020 or better (68030/50 MHz is the speed target)
 - 1 MB Chip RAM and 2 MB Fast RAM or more (sound effects are played through the
-  system sound.datatype from the res/sounds drawer; Options > Sound options has the sound switches and volume sliders)
+  system sound.datatype from the res/sounds drawer; Project > Settings... has the sound switches and volume sliders)
 - RTG graphics card with Picasso96 or CyberGraphX (cybergraphics.library 40+) and a screen mode between
   640x480 and 800x600 (4:3 or 5:4 shape) with 8, 15, 16, 24 or 32 bit (8 bit is used if available).
   In FS-UAE: graphics_card = uaegfx-z3
@@ -57,11 +57,11 @@ To choose by hand:
   MERGE=0                 a rectangle may include this many unchanged tiles to save a blit (-1 = off)
 Faster picture: with Picasso96 set AsyncBlits (P96Prefs, or ENVARC:Picasso96/AsyncBlits = Yes), about
 15-20 % on a ZZ9000; prefer an 8 bit screen mode (on an Indivision ECS V4 16 bit takes almost twice as
-long); on a slow machine switch off Display/City animation.
+long); on a slow machine switch off "City animation" (Project > Settings... > Display).
 
 SCREEN MODE: by default Micropolis asks for the screen mode (RTG or chipset) at every start (screen mode requester, then
 "Always use this screen mode? - Always use it / Ask me next time"). "Always use it" saves the mode in
-ENVARC:Micropolis.prefs; the menu Options/At program start/Ask for screen mode switches the question on again.
+ENVARC:Micropolis.prefs; Ask for screen mode in Project > Settings... switches the question on again.
 SIZE= (ToolType or argument) skips the question; the argument ASK forces it once.
 Startup problems (no suitable screen mode, missing data) are reported in a requester.
 On AGA the picture has 256 colours; on OCS/ECS the game colours are reduced to a fixed palette of 16.
@@ -72,34 +72,40 @@ and ListModes (lists all screen modes the system knows).
 LOOKS LIKE AN AMIGA PROGRAM
 ---------------------------
 The game has its own screen with a title bar (drag it down to see the Workbench; depth gadget top right). The title bar
-shows version, date, funds, population and speed. The dark line below it has the name of the city, the last message and the time. Messages, budget, evaluation, graphs, query box and overview map are
+shows version, date, funds, population and speed. The dark line below it has the name of the city, the last message and the time. Messages, budget, evaluation, graphs, query window and overview map are
 normal Amiga windows on that screen: move them by their title bar, close them with the close gadget (the budget
 window's close gadget means "Continue"). They cannot be resized. Menus (right mouse button) work in every window.
 
 
 CONTROLS
 --------
-Query          the Query tool opens a zone status box at the top right (click it or Esc to close)
+Query          the Query tool opens a window at the top right: zone, density, land value, crime, pollution and
+               growth; crime, pollution and growth coloured by their level (green, yellow, red). Esc or Return closes it
 Tools          click a button on the left (Query, Doze, Road, Rail, Wire, Park, zones,
                Fire, Police, Stadium, power plants, Sea port, Airport,
                Chalk and Eraser for notes on the map; one click with the Eraser removes a whole line)
 Build          click or drag on the map; the white frame shows the area
-Scroll         W A S D, mouse wheel, mouse at the screen edge; in the overview map click or drag
+Scroll         W A S D, mouse wheel, mouse at the screen edge; click or drag in the mini map or the overview map
 Menus          right mouse button
 Speed          0 pause, 1 turtle, 2 slow, 3 medium, 4 fast (also with Amiga) (or menu Speed, or the five small buttons below the R C I bars);
                a game year takes 10 min / 120 s / 60 s / 20 s on every Amiga that is fast enough. At Pause the game is silent
 Undo / Redo    Amiga+U / Amiga+Z (menu Project) or the two arrow buttons in the status bar, left of the time: the last 5 building actions, with the money they cost
-Budget         menu Windows/Budget (Continue or Cancel)
-Evaluation     menu Windows/Evaluation (opinion, problems, score)
-Graphs         menu Windows/Graphs (6 histories, 10 or 120 years)
-Overview map   menu Windows/Map opens the map window, Map/Next overlay cycles (14 overlays); click/drag in it to scroll
+Budget         menu Windows/Budget: annual statement, tax rate and funds with - and +, what each fund needs and gets, Auto Budget switch (Continue or Cancel)
+Evaluation     menu Windows/Evaluation: opinion, the four worst problems with poll share and a strength bar (red
+               above the game's warning limit, green below), statistics, score with its annual change
+Graphs         menu Windows/Graphs: 6 histories over 10 or 120 years with the years below; check boxes (or a
+               click on a name) show and hide each curve; a new value every game month while the window is open
+Mini map       below the speed buttons: the whole city, a white frame shows the screen; click or drag to scroll;
+               the right mouse button over it switches the view: Problems (no power: red; fire, flood, radiation,
+               monster, tornado: orange), Zones, Traffic, Pollution, Crime, Land value
+Overview map   menu Windows/Map opens the larger map window, Map/Next overlay cycles (14 overlays); click/drag in it to scroll
 Tool keys      b bulldozer, r road, p park, t wire, x rail, z query (as in the original); cheat words work too
-Start          at launch you choose: New city, Load city, Scenario or the default city (Options/At program start/Show start menu;
+Start          at launch you choose: New city, Load city, Scenario or the default city (Project > Settings... > Show start menu;
                not when a city is given with CITY= or on the command line)
-Tool icons     uniform 32x32 set by default; Display/Classic tool icons switches to the original pictures
-Graphics sets  Display/Graphics set: import the sets of the original "SimCity Graphics Set 1 & 2" disks (your own
-               disks; Micropolis does not contain them) and switch between them and Micropolis at once; the sets
-               bring their own vehicles, monster, tornado and explosion; "Tool icons of the set" uses their tool icons
+Tool icons     uniform 32x32 set by default; "Classic tool icons" (Project > Settings... > Display) switches to the original pictures
+Graphics sets  Display/Manage graphics sets/"Import from SimCity disk...": import the sets of the original "SimCity Graphics Set 1 & 2" disks (your own
+               disks; Micropolis does not contain them) and switch between them and Micropolis at once (Display/Graphics set); the sets
+               bring their own vehicles, monster, tornado and explosion; "Tool icons of the set" (Settings) uses their tool icons
                "Save tile template for AGA/RTG..." (64 colours, EHB) or "... for ECS..." (16 colours) writes the
                tiles as an IFF picture to paint on (16x16 tiles, buildings together); "Read painted template..."
                makes a graphics set of your own from it; an ECS and an AGA/RTG version of the same name form a pair;
@@ -107,16 +113,16 @@ Graphics sets  Display/Graphics set: import the sets of the original "SimCity Gr
                versions) from the drawer gfx; the original Micropolis graphics set (built into the game) cannot be deleted
 New city       a window with the city's name (suggested when saving), the difficulty and a preview of the terrain;
                settings trees, lakes, rivers, island; "New terrain" makes a map with them; "Use this map" starts the city
-Level          menu Level: Easy/Medium/Hard (start funds of a new city, saved in the preferences)
-Ambient sounds quiet sea / city / nature loops that follow the visible part of the map (Options > Sound options)
-Options        Game (Auto Bulldoze, Auto Budget, Disasters, Level), Messages (status line, windows, jump to events), Language, At program start; Display: City animation, World animation, Classic tool icons, Graphics set, Manage graphics sets; sound switches, volume sliders, the output (system sound or AHI, units 0 to 3) and "Speak tool names" (off by default) are in Options > Sound options
-Animation      Display/City animation: the animated tiles (traffic, smoke, water, fire); trains, planes, ships and
-               the helicopter keep moving, as in the original. Display/World animation: the surf along the coasts and
+Level          Easy/Medium/Hard in Project > Settings... > Game and in the New city window (start funds, saved in the preferences)
+Ambient sounds quiet sea / city / nature loops that follow the visible part of the map (Project > Settings...)
+Settings       Project > Settings... (Amiga+P): one window with Game (Auto Bulldoze, Auto Budget, Disasters, Level), Messages (status line, windows, jump to events), At program start (start menu, screen mode, language), Display (graphics set, tool icons of the set, classic tool icons, city and world animation) and Sound options (sound switches, volume sliders, the output: system sound or AHI, units 0 to 3, and "Speak tool names", off by default); menu Display: Graphics set, Manage graphics sets
+Animation      "City animation" (Project > Settings... > Display): the animated tiles (traffic, smoke, water, fire); trains, planes, ships and
+               the helicopter keep moving, as in the original. "World animation": the surf along the coasts and
                the gusts of wind over woods
 Scenarios      Project/Play scenario: 8 historic disasters/challenges with story and goal, chosen by a picture of the map
 Help           Help key, or menu Project/Help (Micropolis.guide, AmigaGuide)
 Preferences    screen mode, options, level and window positions are remembered (ENVARC:Micropolis.prefs); the speed is saved with each city
-Language       menu Language: automatic (system locale), English, Deutsch, Polski (from the next start);
+Language       Project > Settings... > Language: automatic (system locale), English, Deutsch, Polski (from the next start);
                lang=deutsch on the command line or ToolType LANGUAGE=. Translations: Catalogs drawer.
                German and Polish are machine translations and still need native review (l10n/*.ct in the source).
 Quit           Esc, or Project/Quit
@@ -128,13 +134,13 @@ Warnings and events open a message window (Continue, Return or Space closes it).
 
 STATUS
 ------
-Works: simulation, building tools, animated map, overview map with overlays, budget, evaluation, graphs, sound effects, scenarios, zone query box, earthquake shake,
-load/save/new random city, menus, disasters, event messages.
+Works: simulation, building tools, animated map with surf and wind, mini map with six views, overview map with
+overlays, budget, evaluation, graphs, query and message windows, settings window, sound effects (with the bulldozer's
+rumble), ambient sounds, AHI, scenarios, earthquake shake, undo/redo, load/save, new city with terrain settings,
+original Amiga SimCity graphics sets and own sets, menus, disasters, event messages, English/German/Polish.
 Load City also imports cities of the original SimCity for the Amiga and the Atari ST (files without an extension,
 e.g. "San Francisco");
 they are saved as a new .cty file, the original file is not overwritten.
-Missing: looping sounds (bulldozer), terrain options for new cities.
-An early crash on quitting seems fixed in 0.2 - if you still see it, please report the error number.
 
 micropolis.log is only written with the DEBUG option; attach it to bug reports.
 Source code and bug reports: https://github.com/joergsf4/micropolis-amiga

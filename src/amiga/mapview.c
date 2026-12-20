@@ -5,6 +5,7 @@
 #include "sim.h"
 #include "ui.h"
 #undef GetSprite
+SimSprite *GetSprite(int type);          /* the core's (this file does not use graphics.library's) */
 #include <stdio.h>
 #include <string.h>
 #include <proto/dos.h>
@@ -23,6 +24,7 @@ const char *const map_names[MAP_MODES] = {
 };
 
 static UBYTE *smalltiles;          /* 960 tiles * 4 x 3 palette indices (first 3 of each row used) */
+static int mini_ok;                /* the mini map's colour table is made: cleared when the small tiles change */
 static UBYTE mapbuf[MV_W * MV_H];
 
 int map_load(void)
@@ -36,6 +38,7 @@ int map_load(void)
         return 0;
     }
     Close(f);
+    mini_ok = 0;
     return 1;
 }
 
@@ -43,6 +46,7 @@ int map_load(void)
 void map_from_tiles(const UBYTE *tiles)
 {
     if (!smalltiles && !(smalltiles = AllocVec(TILE_COUNT * 12, MEMF_ANY))) return;
+    mini_ok = 0;
     for (int t = 0; t < TILE_COUNT; t++)
         for (int y = 0; y < 3; y++)
             for (int x = 0; x < 4; x++) smalltiles[t * 12 + y * 4 + x] = tiles[(long)t * 256 + (y * 5 + 3) * 16 + (x < 3 ? x * 5 + 3 : 15)];
@@ -87,6 +91,97 @@ void map_preview_of(const short *m, UBYTE *buf, int stride, int px)
             for (int y = 0; y < px; y++, dst += stride)
                 for (int x = 0; x < px; x++) dst[x] = smalltiles ? smalltiles[tile * 12 + y * 4 + x] : 0;
         }
+}
+
+/* the mini map below the speed buttons. Six views (mini_view): problems (the default), zones, traffic, pollution, crime,
+ * land value. All but "zones" draw a calm base: free land dark grey, woods dark green, water dark blue, roads, rails and
+ * wires mid grey, everything built light grey. "Problems" puts on it what needs attention: zones without power in red,
+ * fires, floods, radiation, the monster and the tornado in orange, as blinking marks of at least 3 x 3 pixels. The value
+ * views colour each tile by the class of the overview map (low / medium / high / very high). Tile numbers as in sim.h
+ * (RIVER 2, WOODS_LOW 21, RUBBLE 44, FLOOD 48, RADTILE 52, FIRE 56, ROADBASE 64, RESBASE 240, COMBASE 423, INDBASE 612,
+ * PORTBASE 693 ...). */
+int mini_view;
+const char *const mini_names[MINI_VIEWS] = { N_("Problems"), N_("Zones"), N_("Traffic"), N_("Pollution"), N_("Crime"), N_("Land value") };
+static UBYTE mini_pen[TILE_COUNT], mini_calm[TILE_COUNT];
+#define PEN_DARKGREY 2                       /* colours of the game's own palette (res/palette.bin) */
+#define PEN_MIDGREY  7
+
+static void mini_table(void)
+{
+    UBYTE dirt = smalltiles ? smalltiles[0 * 12 + 5] : 0, water = PEN_BAR;   /* water dark blue: its own tile colour is the blue of commercial zones */
+    for (int t = 0; t < TILE_COUNT; t++) {
+        mini_pen[t] = t == 0 ? dirt : t < 21 ? water : t < 44 ? PEN_V_DGREEN : t < 56 ? dirt : t < 64 ? PEN_V_RED :
+                      t < 240 ? PEN_GREY : t < 423 ? PEN_V_LGREEN : t < 612 ? PEN_V_LBLUE : t < 693 ? PEN_V_YELLOW : PEN_V_LGRAY;
+        mini_calm[t] = t == 0 ? PEN_DARKGREY : t < 21 ? water : t < 44 ? PEN_V_DGREEN : t < 64 ? PEN_DARKGREY :
+                       t < 240 ? PEN_MIDGREY : PEN_V_LGRAY;
+    }
+}
+
+static void mark(UBYTE *dst, int stride, int w, int h, int col, int row, UBYTE pen)   /* a 3 x 3 mark, clipped */
+{
+    for (int y = row - 1; y <= row + 1; y++)
+        for (int x = col - 1; x <= col + 1; x++)
+            if (x >= 0 && y >= 0 && x < w && y < h) dst[y * stride + x] = pen;
+}
+
+int map_mini(UBYTE *dst, int stride, int step, int blink)
+{
+    int w = WORLD_X / step, h = WORLD_Y / step, problems = 0;
+    if (!mini_ok) { mini_table(); mini_ok = 1; }
+    for (int row = 0; row < h; row++) {
+        UBYTE *d = dst + row * stride;
+        const short *m = &Map[0][row * step];
+        for (int col = 0; col < w; col++, m += step * WORLD_Y) {
+            unsigned t = (unsigned short)*m & LOMASK;
+            if (t >= TILE_COUNT) t -= TILE_COUNT;
+            if (mini_view == 1) { d[col] = mini_pen[t]; continue; }
+            d[col] = mini_calm[t];
+            if (mini_view >= 2) {                                /* the value views: the class of the half-size map, on mid grey (light grey is the lowest class) */
+                if (t >= 64) d[col] = PEN_MIDGREY;
+                int hx = col * step / 2, hy = row * step / 2, c;
+                c = mini_view == 2 ? ci(TrfDensity[hx][hy]) : mini_view == 3 ? ci(10 + PollutionMem[hx][hy]) :
+                    mini_view == 4 ? ci(CrimeMem[hx][hy]) : ci(LandValueMem[hx][hy]);
+                if (c) d[col] = val_pen[c];
+            }
+        }
+    }
+    if (mini_view != 0) return 0;
+    /* problems: every tile once, the marks over the calm map. A zone's mark covers the zone; fires, floods and radiation
+     * get a 3 x 3 mark while there are few of them, one pixel each when there are many (they make areas of their own) */
+    {   int few = 0;
+        for (int x = 0; x < WORLD_X && few <= 16; x++)
+            for (int y = 0; y < WORLD_Y; y++) {
+                unsigned t = (unsigned short)Map[x][y] & LOMASK;
+                if (t >= TILE_COUNT) t -= TILE_COUNT;
+                if (t >= 48 && t < 64) few++;
+            }
+        few = few <= 16;
+        for (int x = 0; x < WORLD_X; x++)
+            for (int y = 0; y < WORLD_Y; y++) {
+                unsigned short v = (unsigned short)Map[x][y];
+                unsigned t = v & LOMASK;
+                if (t >= TILE_COUNT) t -= TILE_COUNT;
+                if ((v & ZONEBIT) && !(v & PWRBIT)) { problems++; if (blink) mark(dst, stride, w, h, x / step, y / step, PEN_V_RED); }
+                else if (t >= 48 && t < 64) {                    /* flood, radiation, fire */
+                    problems++;
+                    if (!blink) continue;
+                    if (few) mark(dst, stride, w, h, x / step, y / step, PEN_V_ORANGE);
+                    else dst[(y / step) * stride + x / step] = PEN_V_ORANGE;
+                }
+            }
+    }
+    {   static const int kind[2] = { GOD, TOR };                /* the monster and the tornado */
+        for (int k = 0; k < 2; k++) {
+            SimSprite *sp = GetSprite(kind[k]);
+            int tx, ty;
+            if (!sp) continue;
+            tx = (sp->x + sp->x_hot) >> 4; ty = (sp->y + sp->y_hot) >> 4;
+            if (tx < 0 || ty < 0 || tx >= WORLD_X || ty >= WORLD_Y) continue;
+            problems++;
+            if (blink) mark(dst, stride, w, h, tx / step, ty / step, PEN_V_ORANGE);
+        }
+    }
+    return problems;
 }
 
 static void fill3(int col, int row, UBYTE pen)

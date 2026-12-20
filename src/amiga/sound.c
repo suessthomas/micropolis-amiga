@@ -50,7 +50,6 @@ static int played_count, failed_load, trigger_count;
 int sound_fx_vol = 100;                                /* 0..100: volume of the sound effects (slider in the sound window) */
 int sound_amb_vol = 50;                                /* 0..100: volume of the ambient loops */
 int sound_output;                                      /* 0 = the system (sound.datatype, Paula), 1..4 = AHI unit 0..3 */
-static int ahi_missing;                                /* the last try to open AHI failed */
 
 void sound_init(void)
 {
@@ -210,29 +209,12 @@ int sound_set_output(int sel)                                  /* 0 = system, 1.
 {
     ambient_off();
     if (ahi_is_open()) ahi_close();
-    ahi_missing = 0;
     sound_output = 0;
     if (sel >= 1 && sel <= 4) {
         if (ahi_open(sel - 1)) sound_output = sel;
-        else { ahi_missing = 1; app_log("sound: ahi.device unit cannot be opened, staying with the system sound"); }
+        else { app_log("sound: ahi.device unit cannot be opened, staying with the system sound"); }
     }
     return sound_output == sel;
-}
-
-int sound_cycle_output(int dir)                                /* the button of the sound window: system, AHI unit 0, 1, 2, 3, system ... (dir -1: the other way round) */
-{
-    int next = (sound_output + dir + 5) % 5;
-    while (next > 0 && !sound_set_output(next)) next = (next + dir + 5) % 5;   /* a unit that cannot be opened is skipped */
-    if (next == 0) { int missing = ahi_missing; sound_set_output(0); ahi_missing = missing; }
-    return sound_output;
-}
-
-const char *sound_output_label(char *buf)
-{
-    if (sound_output > 0) sprintf(buf, T("Output: AHI unit %d"), sound_output - 1);
-    else if (ahi_missing) strcpy(buf, T("Output: AHI not available (system)"));
-    else strcpy(buf, T("Output: system (Paula)"));
-    return buf;
 }
 
 void sound_exit(void)

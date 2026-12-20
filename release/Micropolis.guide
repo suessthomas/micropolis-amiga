@@ -16,6 +16,7 @@
   @{" Building tools      " link TOOLS}
   @{" Keyboard and mouse  " link KEYS}
   @{" Windows             " link WINDOWS}
+  @{" City evaluation     " link EVALUATION}
   @{" Menus               " link MENUS}
   @{" Animation           " link ANIMATION}
   @{" The R C I bars      " link DEMAND}
@@ -35,6 +36,19 @@
   4. Open the budget (menu Windows/Budget) to set taxes and funding.
 
   Speed: keys 0 (pause), 1 (turtle), 2 (slow), 3 (medium), 4 (fast), the
+             "Settings..." (Amiga+P, below "Save City As...") opens one window
+             with all settings, in five groups. Game: auto bulldoze, auto
+             budget, disasters and the level Easy / Medium / Hard (start funds
+             of a new city). Messages: in the status line, as windows, jump to
+             events. At program start: show the start menu, ask for the screen
+             mode, language Automatic (system setting) / English / Deutsch /
+             Polski (from the next start). Display: graphics set, tool icons
+             of the set, classic tool icons, city animation, world animation.
+             Sound options: sound, ambient sounds, speak tool names, the
+             output (system or AHI unit 0-3) and the volumes of effects and
+             ambient sounds. Sound, volumes and the output act at once while
+             the window is open. OK (Return) takes all changes and saves them,
+             Cancel (Esc) leaves everything as it was.
   Speed menu, or the five small buttons below the R C I bars (undo and redo
   are the two arrow buttons in the status bar, left of the time). A game year takes 10 minutes as a turtle, 120 s slow, 60 s medium
   and 20 s fast, the same on every Amiga that is fast enough. The turtle is
@@ -57,7 +71,7 @@
   Eraser  removes the chalk lines you touch
 
   Roads and wires over water are built as bridges and cost more.
-  Auto Bulldoze (menu Options > Game) clears rubble automatically.
+  Auto Bulldoze (Project > Settings..., group Game) clears rubble automatically.
 @endnode
 
 @node KEYS "Keyboard and mouse"
@@ -86,12 +100,63 @@
   close gadget means Continue).
 
   The screen title bar can be dragged down to see the Workbench.
+
+  What the evaluation window shows: @{"City evaluation" link EVALUATION}.
+@endnode
+
+@node EVALUATION "City evaluation"
+@toc MAIN
+
+  Once a year the game rates the city (menu Windows/Evaluation, key E).
+
+  @{b}Poll@{ub}: up to 100 citizens are asked. "Is the mayor doing a good
+  job?" gives the yes / no bars. Then each citizen may name a problem;
+  the percentage is the share of citizens who named it. It is a random
+  poll: it shows which problems bother people most compared with the
+  others, and it varies a little from year to year by chance.
+
+  @{b}Strength@{ub}: the bar next to each of the four worst problems shows
+  the game's own value for that problem (0-255, full bar = 255). A
+  problem is named in the poll with the chance value / 300.
+
+    Crime           the average crime rate of the city
+    Pollution       the average pollution
+    Housing costs   the average land value x 0.7
+    Taxes           the tax rate x 10 (7 % = 70)
+    Traffic         the average traffic density x 2.4
+    Unemployment    (residents / (8 x jobs in commerce and industry)
+                    - 1) x 255, 0 while there are jobs enough
+    Fires           number of fires x 5
+
+  @{b}Colours@{ub}: red above the limit at which the game itself complains
+  with a message, green below it:
+
+    Crime       above 100   "Crime very high."
+    Pollution   above 60    "Pollution very high."
+    Traffic     above 60    "Frequent traffic jams reported."
+    Taxes       above 12 %  "Citizens upset. The tax rate is too high."
+
+  Housing costs, unemployment and fires have no such limit in the game:
+  their bar is blue.
+
+  @{b}Overall score@{ub} (0-1000): the seven values are added and divided
+  by 3 (at most 256); the score starts at (256 - that) x 4. Then it is
+  lowered when residential, commercial or industry need a stadium, a
+  seaport or an airport, when roads, police or fire are underfunded and
+  when demand is very negative. "Annual change" is the difference to
+  the year before.
+
+  @{b}Assessed value@{ub}: the value of what the city has built - road
+  $5,000 and rail $10,000 per tile, police and fire station $1,000,000,
+  hospital $400,000, stadium and coal plant $3,000,000, seaport
+  $5,000,000, nuclear plant $6,000,000, airport $10,000,000. It does not
+  count in the score.
 @endnode
 
 @node MENUS "Menus"
 @toc MAIN
 
-  Project    new city, load, save, undo / redo, About, Help, quit
+  Project    new city, load, save, settings, undo / redo, About, Help, quit
              (Load also imports cities of the original SimCity for the Amiga
              and the Atari ST, files without an extension; they are saved as a
              new .cty file)
@@ -103,14 +168,7 @@
              starts the city on the map shown.
   Speed      pause / turtle / slow / medium / fast; a saved city keeps its
              speed (saved paused: it starts at medium)
-  Options    Game: auto bulldoze, auto budget, disasters and the level Easy /
-             Medium / Hard (start funds of a new city). Messages: in the
-             status line, as windows, jump to events. Sound options (window
-             with the switches, volume sliders and the output: system or
-             AHI). Language: Automatic (system setting) / English / Deutsch /
-             Polski (next start). At program start: show the start menu, ask
-             for the screen mode.
-  Display    city animation, world animation, classic tool icons, and:
+  Display    the graphics set and its management:
   Graphics set  Micropolis, or a set imported from the disks "SimCity
              Graphics Set 1 & 2" of the original Amiga SimCity (Ancient Asia,
              Medieval Times, Wild West, Future USA, Future Europe, Moon Colony
@@ -119,7 +177,7 @@
              copied to the drawer gfx. Import each of the two disks once. The 8 x 8 pixel tiles are shown doubled;
              no surf and wind with these sets. Planes, helicopters, ships,
              trains, monster, tornado and explosions come from the set too
-             (only the bus stays). "Tool icons of the set": the set's own
+             (only the bus stays). "Tool icons of the set" (Settings): the set's own
              tool icons (query, chalk and eraser get theirs in the style of the set). Micropolis does not contain
              them: you need your own disks.
              Manage graphics sets (menu Display): "Save tile template for AGA/RTG..." writes
@@ -145,7 +203,21 @@
              was in use, Micropolis is used again. The original
              Micropolis graphics set is built into the game, is not in
              the list and cannot be deleted.
-  Windows    budget, evaluation, graphs, map
+  Windows    budget, evaluation, graphs, map. The budget window shows the
+             annual statement (taxes collected, funds paid, cash flow in red
+             or green, current funds) and below it the tax rate and the road,
+             fire and police funds with - and + (tax by 1 %, funds by 5 %),
+             what each fund needs and what it gets, and the Auto Budget
+             switch. Continue (Return or close gadget) keeps the settings,
+             Cancel (Esc) puts the old ones back. The evaluation window shows
+             the poll (yes / no as bars), the worst problems as bars, the
+             statistics and the overall score with its annual change and a bar
+             on the scale 0-1000; it stays open while the game runs and
+             follows the yearly evaluation. The graphs window shows
+             residential, commercial, industrial, money, crime and pollution
+             over the last 10 or 120 years with the years below; the check
+             boxes (or a click on a name) show and hide each curve. It also
+             stays open and gets a new value each game month.
   Map        overlays: power, traffic, pollution, crime, land value ...
   Disasters  fire, flood, tornado, earthquake, monster, meltdown
 @endnode
@@ -153,7 +225,7 @@
 @node ANIMATION "Animation"
 @toc MAIN
 
-  Display/City animation switches the animated tiles of the city: the traffic
+  City animation (Project > Settings..., group Display) switches the animated tiles of the city: the traffic
   on the roads, smoke, water, fire and explosions. The cars are part of the road
   tiles, not vehicles of their own: with the animation off, a road only changes
   its picture when the simulation finds more or less traffic there, so the
@@ -161,7 +233,7 @@
   as in the original game, because they belong to the simulation (train and
   plane crashes, the helicopter's traffic reports).
 
-  Display/World animation switches the surf along the coasts (waves that roll
+  World animation switches the surf along the coasts (waves that roll
   in and run back) and the gusts of wind that pass over woods. Both are
   separate so that a slow machine can do without the second.
 @endnode
@@ -172,6 +244,27 @@
   The three bars below the tool icons (left) show the demand for Residential,
   Commercial and Industrial zones. Up means people want more of it,
   down means there is too much.
+
+  Below the speed buttons is a small map of the whole city. The white
+  frame is the part on the screen; click or drag in the map to scroll
+  there. Click it with the right mouse button to switch its view (the
+  name shows in the status line, the view is kept for the next start):
+
+    Problems     the default: free land dark grey, woods dark green,
+                 water dark blue, roads, rails and power lines mid grey,
+                 buildings light grey. Zones without power blink red;
+                 fires, floods, radiation, the monster and the tornado
+                 blink orange.
+    Zones        residential light green, commercial blue, industrial
+                 yellow.
+    Traffic, Pollution, Crime, Land value
+                 the classes of the overview map (light grey, yellow,
+                 orange, red = low to very high).
+
+  It shows one pixel per tile when there is room (from 512 lines), one
+  per 2 x 2 tiles at 480 lines, and is left out when even that does not
+  fit. It is drawn again once a game month, after building and when
+  scrolling stops; the problems view also twice a second.
 @endnode
 
 @node SCENARIOS "Scenarios"
@@ -192,8 +285,8 @@
   At start a screen mode requester lists the usable modes: RTG modes
   (640x480 up to 800x600) and, without a graphics card, the Amiga chipset
   modes (AGA 256 colours, OCS/ECS 16 colours; from 640x400, e.g. PAL:High
-  Res Laced). You can choose "always use it"; Options/At program start/Ask for screen mode
-  at start turns the question on again.
+  Res Laced). You can choose "always use it"; "Ask for screen mode" in Project >
+  Settings... turns the question on again.
 
   Settings are stored in ENVARC:Micropolis.prefs. ToolTypes of the icon:
   SIZE=800x600 (fixed size, no question), CITY=<file> (opens it directly,
@@ -207,7 +300,7 @@
   For a faster picture: with Picasso96 set AsyncBlits (in P96Prefs, or
   ENVARC:Picasso96/AsyncBlits = Yes), about 15-20 % faster on a ZZ9000.
   Prefer an 8 bit screen mode: on an Indivision ECS V4 a 16 bit mode takes
-  almost twice as long. On a slow machine Display/City animation off saves
+  almost twice as long. On a slow machine City animation off (Settings) saves
   the most work.
 @endnode
 

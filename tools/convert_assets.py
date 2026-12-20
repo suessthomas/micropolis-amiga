@@ -68,6 +68,21 @@ def tcl_words(text):
         words.append(text[i:j]); i = j
     return words
 
+# the notice titles in normal case for the Amiga's window (the original shows them in capitals)
+NOTICE_TITLES = {
+    'DULLSVILLE, USA  1900': 'Dullsville, USA  1900', 'SAN FRANCISCO, CA.  1906': 'San Francisco, Calif.  1906',
+    'HAMBURG, GERMANY  1944': 'Hamburg, Germany  1944', 'BERN, SWITZERLAND  1965': 'Bern, Switzerland  1965',
+    'TOKYO, JAPAN  1957': 'Tokyo, Japan  1957', 'DETROIT, MI.  1972': 'Detroit, Mich.  1972', 'BOSTON, MA.  2010': 'Boston, Mass.  2010',
+    'RIO DE JANEIRO, BRAZIL  2047': 'Rio de Janeiro, Brazil  2047', 'POLLUTION ALERT!': 'Pollution alert!', 'CRIME ALERT!': 'Crime alert!',
+    'TRAFFIC WARNING!': 'Traffic warning!', 'FIRE REPORTED!': 'Fire reported!', 'MONSTER ATTACK!': 'Monster attack!',
+    'TORNADO ALERT!': 'Tornado alert!', 'EARTHQUAKE!': 'Earthquake!', 'PLANE CRASH!': 'Plane crash!', 'SHIPWRECK!': 'Shipwreck!',
+    'TRAIN CRASH!': 'Train crash!', 'HELICOPTER CRASH!': 'Helicopter crash!', 'FIREBOMBING REPORTED!': 'Firebombing reported!',
+    'TOWN': 'Town', 'CITY': 'City', 'CAPITAL': 'Capital', 'METROPOLIS': 'Metropolis', 'MEGALOPOLIS': 'Megalopolis',
+    'MEGALINIUM': 'Megalinium', 'HEAVY TRAFFIC!': 'Heavy traffic!', 'FLOODING REPORTED!': 'Flooding reported!',
+    'NUCLEAR MELTDOWN!': 'Nuclear meltdown!', 'RIOTS!': 'Riots!', "YOU'RE A WINNER!": "You're a winner!",
+    'IMPEACHMENT NOTICE!': 'Impeachment notice!',
+}
+
 def convert_notices(tcl, out):
     """res/notices.txt: id|TITLE|body (newlines as \\n). Only the city-event messages (no %s formats)."""
     text = open(tcl, encoding='latin-1').read()
@@ -79,7 +94,8 @@ def convert_notices(tcl, out):
         if w is None:
             if len(cmd) >= 5 and cmd[0] == 'Message' and '%s' not in cmd[4]:
                 body = cmd[4].strip().replace('\n', '\\n').replace('|', '/')
-                lines.append('%s|%s|%s' % (cmd[1], cmd[3].replace('|', '/'), body))
+                title = NOTICE_TITLES.get(cmd[3], cmd[3])
+                lines.append('%s|%s|%s' % (cmd[1], title.replace('|', '/'), body))
             cmd = []
         else:
             cmd.append(w)
@@ -174,6 +190,20 @@ def main():
         data += px
     open(os.path.join(out, 'objects.bin'), 'wb').write(head + table + data)
 
+    # The airport icon is 58 x 58; made 42 x 42 (as stadium, seaport and power plants) it fits between the coal and the
+    # nuclear power plant, and the palette gets room for the mini map below the speed buttons. Its frame is kept: the four
+    # 21 x 21 corners of the original; inside, 34 x 34 pixels from (12, 8) of the original (runway crossing, terminal, apron).
+    def airport_42(px):
+        out = bytearray(42 * 42)
+        for y in range(42):
+            for x in range(42):
+                sx = x if x < 21 else x + 16
+                sy = y if y < 21 else y + 16
+                if 4 <= x < 38 and 4 <= y < 38:
+                    sx, sy = x - 4 + 12, y - 4 + 8
+                out[y * 42 + x] = px[sy * 58 + sx]
+        return 42, 42, bytes(out)
+
     # tool palette icons (normal + highlighted), in the order of the game's tool states
     names = ['res', 'com', 'ind', 'fire', 'qry', 'pol', 'wire', 'dozr', 'rail', 'road', 'chlk', 'ersr', 'stad', 'park', 'seap', 'coal', 'nuc', 'airp']
     icons = []
@@ -181,9 +211,22 @@ def main():
         ims = []
         for suffix in ('', 'hi'):
             w, h, pix = parse_xpm(os.path.join(src, 'ic%s%s.xpm' % (n, suffix)))
-            ims.append((w, h, bytes(pal.index(c) for row in pix for c in row)))
+            px = bytes(pal.index(c) for row in pix for c in row)
+            if n == 'airp' and w == 58 and h == 58:
+                w, h, px = airport_42(px)
+            ims.append((w, h, px))
         assert ims[0][:2] == ims[1][:2], n
         icons.append(ims)
+    # Palette entries 17-19 are the mouse pointer's colours on 8 bit screens (the game sets them from the pointer
+    # preferences), and only these icons use them: their pixels go to new entries with the same colours.
+    moved = {}
+    for k in (17, 18, 19):
+        if k < len(pal.colors):
+            moved[k] = len(pal.colors)
+            pal.colors.append(pal.colors[k])
+    if moved:
+        tr = bytes(moved.get(i, i) for i in range(256))
+        icons = [[(w, h, px.translate(tr)) for (w, h, px) in ims] for ims in icons]
     head = struct.pack('>H', len(icons))
     off = len(head) + len(icons) * 10
     table, data = b'', b''

@@ -12,10 +12,11 @@
 #include "iff_ilbm.h"
 #include "notice_ui.h"
 #include "eval_ui.h"
+#include "query_ui.h"
+#include "panel_look.h"
 #include "graph_ui.h"
 #include "gfx.h"
 #include "sound.h"
-#include "sound_ui.h"
 #include "undo.h"
 #include "simcity_import.h"
 #include "coast.h"
@@ -37,6 +38,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/intuition.h>
+#include <intuition/preferences.h>
 #include <proto/graphics.h>
 #include <libraries/gadtools.h>
 #include <libraries/asl.h>
@@ -122,7 +124,7 @@ void app_log(const char *msg)   /* progress log: when started from the Workbench
 
 /* ---------- preferences: screen mode ----------
  * Default: ask for the RTG screen mode at every start. After choosing one the user can say "always use it"; the
- * choice is saved in ENVARC:Micropolis.prefs (and ENV:), and the menu Options > "Ask for screen mode at start"
+ * choice is saved in ENVARC:Micropolis.prefs (and ENV:), and Project > Settings... > "Ask for screen mode"
  * switches asking on again. */
 static int pref_ask = 1;
 static ULONG pref_mode = 0xffffffffUL;          /* remembered RTG mode id, picture size and depth */
@@ -142,11 +144,13 @@ static int tileset_on;                          /* an imported graphics set is s
 static int tileset_cur = -1;                    /* its index in tileset.c's list, -1 = Micropolis */
 static int world_anim = 1;                       /* surf along the coasts and gusts of wind over woods (the 'city' animation of cars and smoke is the core's DoAnimation) */
 static int pref_opt[N_OPT] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };     /* -1 = not saved yet: keep the default */
-static int pref_fxvol = -1, pref_ambvol = -1, pref_sndout;      /* volume sliders of the sound window (-1 = default) */
+static int pref_fxvol = -1, pref_ambvol = -1, pref_sndout;      /* volumes and output of the sound settings (-1 = default) */
 static char pref_lang[24];                       /* "" = the system's preferred language, else "english" "deutsch" "polski" */
 static char arg_lang[24];                        /* lang= argument or LANGUAGE tooltype: wins over the preferences */
-#define N_WINPOS 7                              /* NPANELS */
-static int pref_wx[N_WINPOS] = { -1, -1, -1, -1, -1, -1, -1 }, pref_wy[N_WINPOS] = { -1, -1, -1, -1, -1, -1, -1 };   /* remembered window positions */
+#define N_WINPOS 6                              /* NPANELS (a WIN6 line of the former sound window is dropped) */
+static int pref_wx[N_WINPOS] = { -1, -1, -1, -1, -1, -1 }, pref_wy[N_WINPOS] = { -1, -1, -1, -1, -1, -1 };   /* remembered window positions */
+int ambient_on = 1;                              /* background sounds that follow the visible part of the map (Settings) */
+int speak_tools;                                 /* spoken tool names when a tool is chosen (Settings) */
 static int opt_get(int o)
 {
     switch (o) {
@@ -178,6 +182,7 @@ static void prefs_load(void)
             else if (!strncmp(line, "SIZE=", 5)) sscanf(line + 5, "%dx%d", &pref_w, &pref_h);
             else if (!strncmp(line, "DEPTH=", 6)) pref_depth = atoi(line + 6);
             else if (!strncmp(line, "LANGUAGE=", 9)) { snprintf(pref_lang, sizeof pref_lang, "%.*s", (int)strcspn(line + 9, "\r\n"), line + 9); }
+            else if (!strncmp(line, "MINIVIEW=", 9)) { mini_view = atoi(line + 9); if (mini_view < 0 || mini_view >= MINI_VIEWS) mini_view = 0; }
             else if (!strncmp(line, "SOUNDOUT=", 9)) { pref_sndout = atoi(line + 9); if (pref_sndout < 0 || pref_sndout > 4) pref_sndout = 0; }
             else if (!strncmp(line, "SFXVOL=", 7)) { pref_fxvol = atoi(line + 7); if (pref_fxvol < 0 || pref_fxvol > 100) pref_fxvol = -1; }
             else if (!strncmp(line, "AMBVOL=", 7)) { pref_ambvol = atoi(line + 7); if (pref_ambvol < 0 || pref_ambvol > 100) pref_ambvol = -1; }
@@ -213,6 +218,7 @@ static void prefs_save(void)
         for (int o = 0; o < N_OPT; o++) fprintf(f, "%s=%d\n", opt_key[o], pref_opt[o] >= 0 ? pref_opt[o] : opt_get(o));
         fprintf(f, "SFXVOL=%d\nAMBVOL=%d\nSOUNDOUT=%d\n", sound_fx_vol, sound_amb_vol, sound_output);
         fprintf(f, "LANGUAGE=%s\n", pref_lang);
+        fprintf(f, "MINIVIEW=%d\n", mini_view);
         fprintf(f, "TILESET=%s\n", pref_tileset);
         fprintf(f, "TERRAIN=%d,%d,%d,%d\n", pref_terrain[0], pref_terrain[1], pref_terrain[2], pref_terrain[3]);
         for (int i = 0; i < N_WINPOS; i++) if (pref_wx[i] >= 0) fprintf(f, "WIN%d=%d,%d\n", i, pref_wx[i], pref_wy[i]);
@@ -240,8 +246,7 @@ static char save_msg[300];
 static int dirty = 1;
 static int toolbar_dirty_ext;              /* set by ui_update_heads(), picked up by the renderer */
 static int map_dirty = 1;
-static int sound_dirty = 1;
-static int budget_dirty = 1, notice_dirty = 1, eval_dirty = 1, graph_dirty = 1, query_dirty = 1;
+static int budget_none, budget_dirty, notice_dirty = 1, eval_dirty = 1, graph_dirty = 1, query_dirty = 1;
 static int query_visible;
 static char query_f[6][24];                /* zone, density, value, crime, pollution, growth of the queried tile */   /* a panel must be redrawn */
 static int demand_r, demand_c, demand_i, demand_dirty = 1;   /* -15..15, from "UISetDemand" */
@@ -305,7 +310,7 @@ static const struct { const char *name; int cost; short x, y; } tooldef[NTOOLS] 
     { N_("Rail"), 20, 10, 188 },         { N_("Road"), 10, 70, 188 },
     { N_("Chalk"), 0, 32, 216 },         { N_("Eraser"), 0, 70, 216 },
     { N_("Stadium"), 5000, 5, 254 },     { N_("Park"), 10, 51, 254 },         { N_("Seaport"), 3000, 89, 254 },
-    { N_("Coal Power"), 3000, 5, 300 },  { N_("Nuclear Power"), 5000, 89, 300 }, { N_("Airport"), 10000, 39, 346 },
+    { N_("Coal Power"), 3000, 5, 300 },  { N_("Nuclear Power"), 5000, 89, 300 }, { N_("Airport"), 10000, 47, 300 },   /* 42 x 42 between the power plants (the original's 58 x 58 icon at 39, 346): room for the mini map */
 };
 
 /* ---------- notifications from the simulation core (see ui_core.c) ---------- */
@@ -365,9 +370,9 @@ int ui_eval(const char *cmd)
     }
     else if (!strncmp(cmd, "UISetEvaluation ", 16))  { eval_set(cmd); eval_dirty = 1; dirty = 1; }
     else if (!strncmp(cmd, "UISetOptions ", 13) || !strncmp(cmd, "UISetGameLevel ", 15)) { menu_sync_pending = 1; dirty = 1; }   /* a loaded city brings its own options and level: show them in the menu */
-    else if (!strncmp(cmd, "UISetBudget ", 12))       { budget_set_totals(cmd); budget_dirty = 1; dirty = 1; }
+    else if (!strncmp(cmd, "UISetBudget ", 12))       { budget_set_totals(cmd); }
     else if (!strncmp(cmd, "UISetBudgetValues ", 18)) { budget_set_values(cmd); dirty = 1; }
-    else if (!strncmp(cmd, "UIShowBudgetAndWait", 19)) { budget_show(); budget_dirty = 1; dirty = 1; }
+    else if (!strncmp(cmd, "UIShowBudgetAndWait", 19)) { budget_show(); dirty = 1; }   /* the main loop opens the window (budget_window) */
     else if (!strncmp(cmd, "UISetDemand ", 12)) {
         int r, c, i;
         if (sscanf(cmd + 12, "%d %d %d", &r, &c, &i) == 3) { demand_r = r; demand_c = c; demand_i = i; demand_dirty = 1; dirty = 1; }
@@ -986,43 +991,22 @@ struct panel {
     int wants_move;                          /* also wants IDCMP_MOUSEMOVE (the map drags) */
     struct Window *win;
 };
-enum { P_NOTICE, P_BUDGET, P_EVAL, P_GRAPH, P_QUERY, P_MAP, P_SOUND, NPANELS };
-#define QUERY_X 0
-#define QUERY_Y 0
-#define QUERY_W 280
-#define QUERY_H 112
+enum { P_NOTICE, P_BUDGET, P_EVAL, P_GRAPH, P_QUERY, P_MAP, NPANELS };
 #define MAPWIN_W (MV_W + 2)
 #define MAPWIN_H (MV_H + 2)
 static int map_panel_dirty = 1, map_view_x = -1, map_view_y = -1;
 
-static void draw_notice(void) { gfx_target(scratch, SCRATCH_STRIDE); notice_draw(scratch, SCRATCH_STRIDE); notice_text(); }
-static void draw_budget(void) { gfx_target(scratch, SCRATCH_STRIDE); budget_draw(scratch, SCRATCH_STRIDE); budget_text(); }
-static void draw_eval(void)   { gfx_target(scratch, SCRATCH_STRIDE); eval_draw(scratch, SCRATCH_STRIDE); }
-static void draw_sound(void) { gfx_target(scratch, SCRATCH_STRIDE); sound_ui_draw(scratch, SCRATCH_STRIDE); }
-static void draw_graph(void)  { gfx_target(scratch, SCRATCH_STRIDE); graph_draw(scratch, SCRATCH_STRIDE); }
-static void draw_map(void)    { map_blit(scratch, SCRATCH_STRIDE, 1, 1, view_x, view_y, VIEW_COLS, VIEW_ROWS); }
-static void draw_query(void)
-{
-    static const char *const label[6] = { N_("Zone"), N_("Density"), N_("Value"), N_("Crime"), N_("Pollution"), N_("Growth") };
-    for (int y = 0; y < QUERY_H; y++) memset(scratch + (QUERY_Y + y) * SCRATCH_STRIDE + QUERY_X, PEN_BAR, QUERY_W);
-    gfx_target(scratch, SCRATCH_STRIDE);
-    gfx_colors(PEN_TEXT, PEN_BAR);
-    gfx_print(QUERY_X + 8, QUERY_Y + 18, T("Query zone status"));
-    int lw = 0;                                         /* the value column starts after the longest label in this language (#49) */
-    for (int i = 0; i < 6; i++) { int l = (int)strlen(T(label[i])); if (l > lw) lw = l; }
-    for (int i = 0; i < 6; i++) { gfx_print(QUERY_X + 8, QUERY_Y + 36 + i * 13, T(label[i])); gfx_print(QUERY_X + 8 + lw * 8 + 12, QUERY_Y + 36 + i * 13, T(query_f[i])); }
-}
+static void draw_map(void)    { map_blit(scratch, SCRATCH_STRIDE, 1, 1, view_x, view_y, VIEW_COLS, VIEW_ROWS); pl_bevel(scratch, SCRATCH_STRIDE, 0, 0, MAPWIN_W, MAPWIN_H, 0); }   /* the map in a sunken frame */
 static void close_query(void) { query_visible = 0; }
 static void close_notice(void) { notice_close(); }
 static void close_map(void) { map_visible = 0; }
 static struct panel panels[NPANELS] = {
-    { N_("Message"),             &notice_visible, &notice_dirty, NOTICE_X, NOTICE_Y, NOTICE_W, NOTICE_H, draw_notice, notice_click, close_notice, 0, 0, NULL },
-    { N_("Budget"),              &budget_visible, &budget_dirty, BUDGET_X, BUDGET_Y, BUDGET_W, BUDGET_H, draw_budget, budget_click, budget_key_close, 0, 0, NULL },
-    { "City Evaluation",     &eval_visible,   &eval_dirty,   EVAL_X, EVAL_Y, EVAL_W, EVAL_H, draw_eval, eval_click, eval_close, 0, 0, NULL },
-    { N_("History"),             &graph_visible,  &graph_dirty,  GRAPH_X, GRAPH_Y, GRAPH_W, GRAPH_H, draw_graph, graph_click, graph_close, 0, 0, NULL },
-    { N_("Query"),               &query_visible,  &query_dirty,  QUERY_X, QUERY_Y, QUERY_W, QUERY_H, draw_query, NULL, close_query, 1, 0, NULL },
+    { N_("Message"),             &notice_visible, &notice_dirty, 0, 0, 440, 200, NULL, notice_click, close_notice, 0, 0, NULL },   /* size from notice_size, drawn by notice_render (screen font) */
+    { N_("Budget"),              &budget_none,    &budget_dirty, 0, 0, 0, 0, NULL, NULL, NULL, 0, 0, NULL },   /* never shown: the budget is a GadTools window (budget_window); the slot keeps the WINn numbers of the prefs */
+    { "City Evaluation",     &eval_visible,   &eval_dirty,   0, 0, 400, 300, NULL, eval_click, eval_close, 0, 0, NULL },   /* size from eval_size, drawn by eval_render (screen font) */
+    { N_("History"),             &graph_visible,  &graph_dirty,  0, 0, 400, 300, NULL, graph_click, graph_close, 0, 0, NULL },   /* size from graph_size, drawn by graph_render (screen font, GadTools) */
+    { N_("Query"),               &query_visible,  &query_dirty,  0, 0, 300, 120, NULL, NULL, close_query, 1, 0, NULL },   /* size from query_size, drawn by query_render (screen font) */
     { N_("Overview map"),        &map_visible,    &map_panel_dirty, 0, 0, MAPWIN_W, MAPWIN_H, draw_map, NULL, close_map, 2, 1, NULL },
-    { N_("Sound options"),       &sound_visible,  &sound_dirty,  SND_X, SND_Y, SND_W, SND_H, draw_sound, NULL, sound_ui_close, 0, 1, NULL },
 };
 
 static void open_info_panel(int which)       /* menu / key: show or hide a window */
@@ -1243,6 +1227,15 @@ static void screen_palette(struct Screen *scr)
         static ULONG pal[2 + 256 * 3];
         pal[0] = (256UL << 16);
         for (int i = 0; i < 256 * 3; i++) pal[1 + i] = (ULONG)palette[i] * 0x01010101UL;
+        {   /* entries 17-19 are the mouse pointer's colours (also of the busy clock); the game graphics do not use 16-31.
+               Take them from the user's pointer preferences, else the pointer is blue (the game palette has blue there). */
+            struct Preferences pr;
+            if (GetPrefs(&pr, sizeof pr)) {
+                UWORD c[3] = { pr.color17, pr.color18, pr.color19 };
+                for (int i = 0; i < 3; i++)
+                    for (int k = 0; k < 3; k++) pal[1 + (17 + i) * 3 + k] = (ULONG)(((c[i] >> (8 - 4 * k)) & 15) * 0x11) * 0x01010101UL;
+            }
+        }
         pal[1 + 256 * 3] = 0;
         LoadRGB32(&scr->ViewPort, pal);
     }
@@ -1470,6 +1463,34 @@ static void panel_render(int i)
         if (map_dirty || sim_loops - map_data_loops >= 16) { map_refresh(); map_dirty = 0; map_data_loops = sim_loops; }
         map_view_x = view_x; map_view_y = view_y;
     }
+    if (i == P_EVAL) {                                   /* drawn with the screen's font straight into the window */
+        int pf = PEN_BAR, pt = PEN_TEXT, pr = PEN_V_RED, pg = PEN_V_LGREEN, py = PEN_V_YELLOW, pb = PEN_V_LBLUE;
+        if (planar16) { pf = lut16[pf]; pt = lut16[pt]; pr = lut16[pr]; pg = lut16[pg]; py = lut16[py]; pb = lut16[pb]; }
+        eval_pens(pf, pt, pr, pg, py, pb);
+        eval_render(w);
+        return;
+    }
+    if (i == P_QUERY) {                                  /* the same: the screen's font, the values in dark fields */
+        int pf = PEN_BAR, pt = PEN_TEXT, pg = PEN_V_LGREEN, py = PEN_V_YELLOW, pr = PEN_V_RED;
+        if (planar16) { pf = lut16[pf]; pt = lut16[pt]; pg = lut16[pg]; py = lut16[py]; pr = lut16[pr]; }
+        query_pens(pf, pt, pg, py, pr);
+        query_render(w, query_f);
+        return;
+    }
+    if (i == P_GRAPH) {                                  /* the same: the screen's font, the curves in a dark field */
+        int pf = PEN_BAR, pgr = PEN_BTN, ps[6] = { PEN_V_LGREEN, PEN_V_LBLUE, PEN_V_YELLOW, PEN_TEXT, PEN_V_RED, PEN_V_ORANGE };
+        if (planar16) { pf = lut16[pf]; pgr = lut16[pgr]; for (int k = 0; k < 6; k++) ps[k] = lut16[ps[k]]; }
+        graph_pens(pf, pgr, ps);
+        graph_render(w);
+        return;
+    }
+    if (i == P_NOTICE) {                                 /* the same: the screen's font, a dark field for the text */
+        int pf = PEN_BAR, pt = PEN_TEXT;
+        if (planar16) { pf = lut16[pf]; pt = lut16[pt]; }
+        notice_pens(pf, pt);
+        notice_render(w);
+        return;
+    }
     p->draw();
     blit_buf(scratch, SCRATCH_STRIDE, p->ox, p->oy, w->RPort, w->BorderLeft, w->BorderTop, p->w, p->h);
 }
@@ -1479,6 +1500,11 @@ static void panel_open(int i)
     struct panel *p = &panels[i];
     int sw = g_scr->Width, sh = g_scr->Height, bar = g_scr->BarHeight + 1;
     int x, y;
+    struct Gadget *gl = NULL;
+    if (i == P_EVAL) { eval_size(g_scr, &p->w, &p->h); gl = eval_gadgets(g_scr); }   /* GadTools: Close button */
+    if (i == P_NOTICE) { notice_size(g_scr, &p->w, &p->h); gl = notice_gadgets(g_scr); }   /* GadTools: Continue button */
+    if (i == P_GRAPH) { graph_size(g_scr, &p->w, &p->h); gl = graph_gadgets(g_scr); }   /* GadTools: range, series, Close */
+    if (i == P_QUERY) query_size(g_scr, &p->w, &p->h);
     if (p->placement == 1) { x = sw - p->w - 24; y = bar + 40; }
     else if (p->placement == 2) { x = sw - p->w - 24; y = sh - p->h - 40; }
     else { x = (sw - p->w - 8) / 2; y = bar + (sh - bar - p->h - 24) / 2; }
@@ -1491,11 +1517,12 @@ static void panel_open(int i)
                             WA_InnerWidth, p->w, WA_InnerHeight, p->h, WA_Title, (ULONG)T(p->title),
                             WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_CloseGadget, TRUE, WA_Activate, TRUE, WA_NewLookMenus, TRUE,
                             WA_SimpleRefresh, TRUE, WA_ReportMouse, p->wants_move ? TRUE : FALSE,
-                            WA_IDCMP, 0, TAG_DONE);
-    if (!p->win) { *p->visible = 0; return; }
+                            gl ? WA_Gadgets : TAG_IGNORE, (ULONG)gl, WA_IDCMP, 0, TAG_DONE);
+    if (!p->win) { *p->visible = 0; if (i == P_EVAL) eval_free_gadgets(); if (i == P_NOTICE) notice_free_gadgets(); if (i == P_GRAPH) graph_free_gadgets(); return; }
     p->win->UserPort = idcmp_port;
     ModifyIDCMP(p->win, IDCMP_RAWKEY | IDCMP_MOUSEBUTTONS | IDCMP_MENUPICK | IDCMP_CLOSEWINDOW | IDCMP_REFRESHWINDOW |
-                        (p->wants_move ? IDCMP_MOUSEMOVE : 0));
+                        (p->wants_move ? IDCMP_MOUSEMOVE : 0) | (gl ? BUTTONIDCMP | MXIDCMP | CHECKBOXIDCMP : 0));
+    if (gl) GT_RefreshWindow(p->win, NULL);
     if (g_menu) SetMenuStrip(p->win, g_menu);
     SetWindowTitles(p->win, (UBYTE *)-1, (UBYTE *)screen_title);
     *p->dirty = 1;
@@ -1508,6 +1535,9 @@ static void panel_close(int i)
     if (i < N_WINPOS && i != P_NOTICE) { pref_wx[i] = p->win->LeftEdge; pref_wy[i] = p->win->TopEdge; }
     close_window_safely(p->win);
     p->win = NULL;
+    if (i == P_EVAL) eval_free_gadgets();
+    if (i == P_NOTICE) notice_free_gadgets();
+    if (i == P_GRAPH) graph_free_gadgets();
 }
 
 /* opens, closes and redraws the panel windows according to the flags; called every loop */
@@ -1519,6 +1549,11 @@ static void sync_panels(void)
         else if (!*p->visible && p->win) panel_close(i);
         if (i == P_MAP && p->win && (view_x != map_view_x || view_y != map_view_y || map_dirty || sim_loops - map_data_loops >= 16))
             *p->dirty = 1;                               /* the view frame moved, or the data is old */
+        if (i == P_NOTICE && p->win && *p->dirty) {        /* another notice while one is shown: its text may need another size */
+            int nw, nh;
+            notice_size(g_scr, &nw, &nh);
+            if (nw != p->w || nh != p->h) { panel_close(i); panel_open(i); }
+        }
         if (p->win && *p->dirty) { *p->dirty = 0; panel_render(i); }
     }
 }
@@ -1559,12 +1594,84 @@ static int icons_bottom(void)
     for (int i = 0; i < NTOOLS; i++) if (tool_y(i) + tool_h(i) > b) b = tool_y(i) + tool_h(i);
     return BAR_H + b;
 }
-static int dem_compact(void) { return icons_bottom() + 14 + DEM_H_FULL + 8 + BTN_H > SCR_H; }
+static int dem_compact(void)          /* the flat demand display: when the full one leaves no room for the speed buttons, or for the mini map (see mini_step) */
+{
+    int full = icons_bottom() + 14 + DEM_H_FULL + 8 + BTN_H, flat = icons_bottom() + 4 + DEM_H_SMALL + 4 + BTN_H;
+    if (full > SCR_H) return 1;
+    return SCR_H - full - 6 < WORLD_Y / 2 + 2 && SCR_H - flat - 6 >= WORLD_Y / 2 + 2;
+}
 static int dem_h(void) { return dem_compact() ? DEM_H_SMALL : DEM_H_FULL; }
 static int dem_y(void) { return icons_bottom() + (dem_compact() ? 4 : 14); }      /* top of the demand display (fb coordinates) */
 static int btn_y(void) { return dem_y() + dem_h() + (dem_compact() ? 4 : 8); }
 static int dem_fits(void) { return dem_y() + dem_h() <= SCR_H; }
 static int dem_pad(void) { return dem_compact() ? 1 : 5; }               /* the dark field starts this much above the display: room above the bars */
+/* the mini map below the speed buttons: the whole city in zone colours, a white frame around the part on the screen; a
+ * click or drag in it scrolls there. One pixel per tile where there is room (120 x 100), one per 2 x 2 tiles at 640 x 480,
+ * none when even that does not fit. Drawn again once a game month, after a stroke of a tool and when the view stopped
+ * moving (not during scrolling: that would cost every scroll step a blit). */
+static int mini_dirty = 1, mini_drag, mini_vx = -1, mini_vy = -1, mini_still;
+static int mini_frame_only, mini_cached;
+static int dbg_minidrag;                    /* only the frame moved: the map pixels come from mini_cache */
+static UBYTE mini_cache[WORLD_X * WORLD_Y];
+static int mini_blink = 1, mini_problems, mini_rmb, dbg_mini_steady;          /* problems view: marks shown, how many; right button trapped over the map */
+static long mini_month = -1;
+static struct timeval mini_tick;                           /* last redraw of the problems view (blinking) */
+static int mini_step(void)
+{
+    int top = btn_y() + BTN_H, room = SCR_H - top - 6;
+    if (top > SCR_H) return 0;
+    return room >= WORLD_Y + 2 ? 1 : room >= WORLD_Y / 2 + 2 ? 2 : 0;
+}
+static int mini_rect(int *x, int *y, int *w, int *h)        /* the map's pixels (without the frame); 0 if not shown */
+{
+    int s = mini_step(), top = btn_y() + BTN_H;
+    if (!s) return 0;
+    *w = WORLD_X / s; *h = WORLD_Y / s;
+    *x = (TB_W - 1 - *w) / 2; *y = top + (SCR_H - top - *h) / 2;
+    return s;
+}
+static void draw_mini(void)
+{
+    int x, y, w, h, s = mini_rect(&x, &y, &w, &h);
+    if (!s) return;
+    if (mini_frame_only && mini_cached)                      /* the view moved (dragging in the mini map): the map as it was, a new frame */
+        for (int j = 0; j < h; j++) memcpy(fb + (y + j) * SCR_W + x, mini_cache + j * w, (size_t)w);
+    else {
+        mini_problems = map_mini(fb + y * SCR_W + x, SCR_W, s, mini_blink);
+        for (int j = 0; j < h; j++) memcpy(mini_cache + j * w, fb + (y + j) * SCR_W + x, (size_t)w);
+        mini_cached = 1;
+    }
+    mini_frame_only = 0;
+    tb_bevel(x - 1, y - 1, x + w, y + h, 0);
+    {   int fx0 = x + view_x / s, fy0 = y + view_y / s, fx1 = x + (view_x + VIEW_COLS) / s - 1, fy1 = y + (view_y + VIEW_ROWS) / s - 1;
+        if (fx1 > x + w - 1) fx1 = x + w - 1;
+        if (fy1 > y + h - 1) fy1 = y + h - 1;
+        memset(fb + fy0 * SCR_W + fx0, PEN_TEXT, (size_t)(fx1 - fx0 + 1));
+        memset(fb + fy1 * SCR_W + fx0, PEN_TEXT, (size_t)(fx1 - fx0 + 1));
+        for (int j = fy0; j <= fy1; j++) fb[j * SCR_W + fx0] = fb[j * SCR_W + fx1] = PEN_TEXT;
+    }
+    mini_vx = view_x; mini_vy = view_y;
+}
+static void mini_next_view(void)                            /* the next view; its name in the status line */
+{
+    mini_view = (mini_view + 1) % MINI_VIEWS;
+    mini_blink = 1; mini_tick.tv_sec = 0; mini_dirty = 1; mini_frame_only = 0; dirty = 1;
+    snprintf(status_msg, sizeof status_msg, "%s: %s", T("Map"), T(mini_names[mini_view]));
+    prefs_save();
+}
+static int mini_hit(int mx, int my, int *tx, int *ty)      /* mouse -> tile in the mini map (while dragging: the nearest one) */
+{
+    int x, y, w, h, s = mini_rect(&x, &y, &w, &h);
+    if (!s) return 0;
+    if (!mini_drag && (mx < x || mx >= x + w || my < y || my >= y + h)) return 0;
+    if (mx < x) mx = x;
+    if (mx >= x + w) mx = x + w - 1;
+    if (my < y) my = y;
+    if (my >= y + h) my = y + h - 1;
+    *tx = (mx - x) * s + s / 2; *ty = (my - y) * s + s / 2;
+    return 1;
+}
+
 static void draw_demand(void)
 {
     static const UBYTE pen[3] = { PEN_V_LGREEN, PEN_V_LBLUE, PEN_V_YELLOW };
@@ -1903,6 +2010,13 @@ static void render_frame(struct Window *win)
     if (demand_dirty) {
         draw_demand();
     }
+    if (toolbar_dirty && !tb_label_only) mini_dirty = 1, mini_frame_only = 0;   /* the palette was cleared */
+    if ((long)CityTime / 4 != mini_month) {                      /* a new game month */
+        mini_month = (long)CityTime / 4; mini_dirty = 1; mini_frame_only = 0;
+        if (panels[P_GRAPH].win) graph_plot(panels[P_GRAPH].win);    /* the history has a new value */
+    }
+    if (mini_dirty) draw_mini();
+    mini_frame_only = 0;
     { long el = elapsed_us();
       stats.render_us += el;
       if (coast_moved) anim_slow = el > 60000 ? 1 : el < 30000 ? 0 : anim_slow;      /* an animation step that takes long: slow it down (with some hysteresis) */
@@ -1934,10 +2048,14 @@ static void render_frame(struct Window *win)
         if (toolbar_dirty) { blit(rp, 0, BAR_H, TB_W, tb_label_only ? TB_LABEL_H : SCR_H - BAR_H); stats.calls++; }
         if (demand_dirty && dem_fits()) { blit(rp, TB_GRID_X0, dem_y() - dem_pad(), TB_GRID_X1 - TB_GRID_X0 + 1, dem_h() + dem_pad() + 2); stats.calls++; }
         if (status_dirty) { blit(rp, 0, 0, SCR_W, BAR_H); stats.calls++; }
+        if (mini_dirty && !(toolbar_dirty && !tb_label_only)) {   /* (a full palette already went with the toolbar) */
+            int x, y, w, h;
+            if (mini_rect(&x, &y, &w, &h)) { blit(rp, x - 1, y - 1, w + 2, h + 2); stats.calls++; }
+        }
     }
     stats.present_us += elapsed_us();
 
-    toolbar_dirty = 0; tb_label_only = 0; status_dirty = 0; demand_dirty = 0;
+    toolbar_dirty = 0; tb_label_only = 0; status_dirty = 0; demand_dirty = 0; mini_dirty = 0;
 
     if (++stats.frames >= 200) {                     /* performance log for tuning on slow machines */
         char b[200];
@@ -1971,7 +2089,7 @@ static void render_frame(struct Window *win)
 /* ---------- menus and commands ---------- */
 enum { CMD_NEW = 1, CMD_LOAD, CMD_SAVE, CMD_SAVEAS, CMD_QUIT,
        CMD_PAUSE = 10, CMD_SLOW, CMD_MEDIUM, CMD_FAST, CMD_TURTLE,
-       CMD_AUTOBULLDOZE = 20, CMD_AUTOBUDGET, CMD_DISASTERS, CMD_SOUND, CMD_ASKMODE, CMD_AUTOGO, CMD_ANIM, CMD_MSGS, CMD_NOTICES, CMD_OVERLAY, CMD_LEVEL = 60, CMD_SPEAK = 65, CMD_STARTMENU = 66, CMD_CLASSIC = 67, CMD_LANG = 70, CMD_AMBIENT = 75, CMD_SOUNDWIN = 76, CMD_WORLDANIM = 77, CMD_UNDO = 79, CMD_REDO = 80, CMD_TILESET = 120, CMD_IMPORTSET = 140, CMD_SETICONS = 141, CMD_TEMPLATE = 142, CMD_TEMPLATE_IN = 143, CMD_TEMPLATE16 = 144, CMD_DELSET = 145,
+       CMD_AUTOBULLDOZE = 20, CMD_AUTOBUDGET, CMD_DISASTERS, CMD_SOUND, CMD_ASKMODE, CMD_AUTOGO, CMD_ANIM, CMD_MSGS, CMD_NOTICES, CMD_OVERLAY, CMD_LEVEL = 60, CMD_SPEAK = 65, CMD_STARTMENU = 66, CMD_CLASSIC = 67, CMD_LANG = 70, CMD_AMBIENT = 75, CMD_WORLDANIM = 77, CMD_SETTINGS = 78, CMD_UNDO = 79, CMD_REDO = 80, CMD_TILESET = 120, CMD_IMPORTSET = 140, CMD_SETICONS = 141, CMD_TEMPLATE = 142, CMD_TEMPLATE_IN = 143, CMD_TEMPLATE16 = 144, CMD_DELSET = 145,
        CMD_ABOUT = 44, CMD_HELP = 45, CMD_PLAYSCEN = 46, CMD_SCEN = 200, CMD_BUDGET = 40, CMD_MAP = 41, CMD_EVAL = 42, CMD_GRAPHS = 43, CMD_MAPMODE = 100,
        CMD_FIRE = 30, CMD_FLOOD, CMD_TORNADO, CMD_QUAKE, CMD_MONSTER, CMD_MELTDOWN };
 
@@ -2001,6 +2119,8 @@ static struct Menu *make_menus(struct Screen *scr, APTR *vi_out)
     mi(NM_ITEM, T("Save City"), "S", 0, CMD_SAVE);
     mi(NM_ITEM, T("Save City As..."), NULL, 0, CMD_SAVEAS);
     mi(NM_ITEM, (const char *)NM_BARLABEL, NULL, 0, 0);
+    mi(NM_ITEM, T("Settings..."), "P", 0, CMD_SETTINGS);   /* game, messages, start, display and sound: one window (settings_window) */
+    mi(NM_ITEM, (const char *)NM_BARLABEL, NULL, 0, 0);
     mi(NM_ITEM, T("Undo"), "U", 0, CMD_UNDO);
     mi(NM_ITEM, T("Redo"), "Z", 0, CMD_REDO);
     mi(NM_ITEM, (const char *)NM_BARLABEL, NULL, 0, 0);
@@ -2011,30 +2131,6 @@ static struct Menu *make_menus(struct Screen *scr, APTR *vi_out)
     mi_excl = 0x1b; mi(NM_ITEM, T("Slow"), "2", CHECKIT | (speed_level() == 2 ? CHECKED : 0), CMD_SLOW);
     mi_excl = 0x17; mi(NM_ITEM, T("Medium"), "3", CHECKIT | (speed_level() == 3 ? CHECKED : 0), CMD_MEDIUM);
     mi_excl = 0x0f; mi(NM_ITEM, T("Fast"), "4", CHECKIT | (speed_level() == 4 ? CHECKED : 0), CMD_FAST);
-    mi(NM_TITLE, T("Options"), NULL, 0, 0);                  /* game, messages, sound, language, start; what is seen is in "Display" */
-    mi(NM_ITEM, T("Game"), NULL, 0, 0);
-    mi(NM_SUB, T("Auto Bulldoze"), NULL, CHECKIT | MENUTOGGLE | (autoBulldoze ? CHECKED : 0), CMD_AUTOBULLDOZE);
-    mi(NM_SUB, T("Auto Budget"), NULL, CHECKIT | MENUTOGGLE | (autoBudget ? CHECKED : 0), CMD_AUTOBUDGET);
-    mi(NM_SUB, T("Disasters"), NULL, CHECKIT | MENUTOGGLE | (NoDisasters ? 0 : CHECKED), CMD_DISASTERS);
-    mi(NM_SUB, (const char *)NM_BARLABEL, NULL, 0, 0);
-    mi_excl = 0x60; mi(NM_SUB, T("Easy ($20,000 start)"),   NULL, CHECKIT | (pref_level == 0 ? CHECKED : 0), CMD_LEVEL + 0);   /* sub items 4..6 (the bar counts) */
-    mi_excl = 0x50; mi(NM_SUB, T("Medium ($10,000 start)"), NULL, CHECKIT | (pref_level == 1 ? CHECKED : 0), CMD_LEVEL + 1);
-    mi_excl = 0x30; mi(NM_SUB, T("Hard ($5,000 start)"),    NULL, CHECKIT | (pref_level == 2 ? CHECKED : 0), CMD_LEVEL + 2);
-    mi(NM_ITEM, T("Messages"), NULL, 0, 0);
-    mi(NM_SUB, T("In the status line"), NULL, CHECKIT | MENUTOGGLE | (DoMessages ? CHECKED : 0), CMD_MSGS);
-    mi(NM_SUB, T("As windows"), NULL, CHECKIT | MENUTOGGLE | (DoNotices ? CHECKED : 0), CMD_NOTICES);
-    mi(NM_SUB, T("Jump to events"), NULL, CHECKIT | MENUTOGGLE | (autoGo ? CHECKED : 0), CMD_AUTOGO);
-    mi(NM_ITEM, T("Sound options..."), NULL, 0, CMD_SOUNDWIN);
-    mi(NM_ITEM, T("Language"), NULL, 0, 0);
-    {   static const char *const code[4] = { "", "english", "deutsch", "polski" };
-        const char *label[4] = { T("Automatic (system setting)"), "English", "Deutsch", "Polski" };
-        static const int ex[4] = { 14, 13, 11, 7 };                  /* the other three items of the group */
-        for (int i = 0; i < 4; i++) { mi_excl = ex[i]; mi(NM_SUB, label[i], NULL, CHECKIT | (strcmp(pref_lang, code[i]) == 0 ? CHECKED : 0), CMD_LANG + i); }
-    }
-    mi(NM_ITEM, (const char *)NM_BARLABEL, NULL, 0, 0);
-    mi(NM_ITEM, T("At program start"), NULL, 0, 0);
-    mi(NM_SUB, T("Show start menu"), NULL, CHECKIT | MENUTOGGLE | (start_menu ? CHECKED : 0), CMD_STARTMENU);
-    mi(NM_SUB, T("Ask for screen mode"), NULL, CHECKIT | MENUTOGGLE | (pref_ask ? CHECKED : 0), CMD_ASKMODE);
     mi(NM_TITLE, T("Display"), NULL, 0, 0);
     mi(NM_ITEM, T("Graphics set"), NULL, 0, 0);               /* Micropolis and the sets imported from the original SimCity disks */
     {   int n = 1 + tileset_count();
@@ -2042,8 +2138,6 @@ static struct Menu *make_menus(struct Screen *scr, APTR *vi_out)
             mi_excl = ((1u << n) - 1) & ~(1u << i);
             mi(NM_SUB, i ? tileset_name(i - 1) : "Micropolis", NULL, CHECKIT | (tileset_cur == i - 1 ? CHECKED : 0), CMD_TILESET + i);
         }
-        mi(NM_SUB, (const char *)NM_BARLABEL, NULL, 0, 0);
-        mi(NM_SUB, T("Tool icons of the set"), NULL, CHECKIT | MENUTOGGLE | (set_icons ? CHECKED : 0), CMD_SETICONS);
     }
     mi(NM_ITEM, T("Manage graphics sets"), NULL, 0, 0);       /* import, the tile templates for own sets, delete */
     mi(NM_SUB, T("Import from SimCity disk..."), NULL, 0, CMD_IMPORTSET);
@@ -2053,10 +2147,6 @@ static struct Menu *make_menus(struct Screen *scr, APTR *vi_out)
     mi(NM_SUB, T("Read painted template..."), NULL, 0, CMD_TEMPLATE_IN);
     mi(NM_SUB, (const char *)NM_BARLABEL, NULL, 0, 0);
     mi(NM_SUB, T("Delete graphics set..."), NULL, tileset_count() > 0 ? 0 : NM_ITEMDISABLED, CMD_DELSET);   /* imported or own ones: Micropolis itself cannot be deleted */
-    mi(NM_ITEM, (const char *)NM_BARLABEL, NULL, 0, 0);
-    mi(NM_ITEM, T("City animation"), NULL, CHECKIT | MENUTOGGLE | (DoAnimation ? CHECKED : 0), CMD_ANIM);
-    mi(NM_ITEM, T("World animation"), NULL, CHECKIT | MENUTOGGLE | (world_anim ? CHECKED : 0), CMD_WORLDANIM);
-    mi(NM_ITEM, T("Classic tool icons"), NULL, CHECKIT | MENUTOGGLE | (classic_icons ? CHECKED : 0), CMD_CLASSIC);
     mi(NM_TITLE, T("Windows"), NULL, 0, 0);
     mi(NM_ITEM, T("Budget..."), "B", 0, CMD_BUDGET);
     mi(NM_ITEM, T("Evaluation..."), "E", 0, CMD_EVAL);
@@ -2576,6 +2666,21 @@ static int new_city_dialog(struct Window *win);
 static int scenario_window(struct Window *win);
 static int dbg_del_yes, dbg_del_pick;       /* test option delset=FILE: pick that set in the list and delete it without asking */
 static int delset_window(struct Window *win);
+static int dbg_budget_test;                     /* test option budgettest: the window takes a picture and answers Continue */
+static void budget_window(struct Window *win);
+static int dbg_settings_out = -1;
+static void settings_live(void *p)              /* the settings window is open: sound switches, volumes and the output act at once (Cancel restores them) */
+{
+    struct settings *v = p;
+    if (dbg_settings_out >= 0) { v->output = dbg_settings_out; dbg_settings_out = -1; }   /* test settingslive=N,out: as if that output was chosen */
+    if (v->output != sound_output) { sound_set_output(v->output); v->output = sound_output; }   /* an AHI unit that cannot be opened: the system sound */
+    UserSoundOn = v->on[ST_SOUND]; ambient_on = v->on[ST_AMBIENT];
+    sound_fx_vol = v->fxvol; sound_amb_vol = v->ambvol;
+    ambient_update();
+    ambient_tick(); ambient_tick(); ambient_tick();       /* 10 calls a second instead of one per frame: fade at about the usual speed */
+}
+
+static int settings_window(struct Window *win);
 static int do_command(int id, struct Window *win, struct MenuItem *item)
 {
     char path[256];
@@ -2735,7 +2840,7 @@ static int do_command(int id, struct Window *win, struct MenuItem *item)
         sprintf(status_msg, pref_ask ? T("The screen mode will be asked at the next start.") : T("This screen mode is used from now on."));
         break;
     case CMD_BUDGET: DoBudgetFromMenu(); break;
-    case CMD_SOUNDWIN: open_info_panel(P_SOUND); break;
+    case CMD_SETTINGS: settings_window(win); break;
     case CMD_EVAL: open_info_panel(P_EVAL); break;
     case CMD_GRAPHS: open_info_panel(P_GRAPH); break;
     case CMD_MAP: map_visible = !map_visible; map_dirty = 1; break;
@@ -2870,6 +2975,98 @@ static int scenario_window(struct Window *win)
     refresh_pending();
     return r < 0 ? pick_scenario(win) : r;
 }
+
+/* the settings window (Options > Settings..., newcity_ui.c): the values of now in, what changed is applied through
+ * do_command as the menu items did it before (with a menu item made up for the check mark) */
+static int dbg_settings_test;               /* test option settingstest: the window takes a screen picture and answers OK */
+static int settings_window(struct Window *win)
+{
+    static const char *const code[4] = { "", "english", "deutsch", "polski" };
+    static const int cmd[ST_N] = { CMD_AUTOBULLDOZE, CMD_AUTOBUDGET, CMD_DISASTERS, CMD_MSGS, CMD_NOTICES, CMD_AUTOGO, CMD_STARTMENU,
+                                   CMD_ASKMODE, CMD_SETICONS, CMD_CLASSIC, CMD_ANIM, CMD_WORLDANIM, CMD_SOUND, CMD_AMBIENT, CMD_SPEAK };
+    static char outl[5][48];
+    const char *lang[5], *sets[TS_MAX + 2], *outs[6];
+    struct settings st, old;
+    struct newcity_hooks h;
+    struct Requester blk;
+    int r, blocked, n = 1 + tileset_count();
+    if (!GadToolsBase || !idcmp_port) return 0;
+    lang[0] = T("Automatic (system setting)"); lang[1] = "English"; lang[2] = "Deutsch"; lang[3] = "Polski"; lang[4] = NULL;
+    sets[0] = "Micropolis";
+    for (int i = 1; i < n && i < TS_MAX + 1; i++) sets[i] = tileset_name(i - 1);
+    sets[n < TS_MAX + 1 ? n : TS_MAX + 1] = NULL;
+    strcpy(outl[0], T("Output: system (Paula)"));
+    for (int i = 1; i < 5; i++) sprintf(outl[i], T("Output: AHI unit %d"), i - 1);
+    for (int i = 0; i < 5; i++) outs[i] = outl[i];
+    outs[5] = NULL;
+    memset(&st, 0, sizeof st);
+    st.on[ST_BULLDOZE] = autoBulldoze != 0; st.on[ST_BUDGET] = autoBudget != 0; st.on[ST_DISASTERS] = !NoDisasters;
+    st.on[ST_MSGS] = DoMessages != 0; st.on[ST_NOTICES] = DoNotices != 0; st.on[ST_AUTOGO] = autoGo != 0;
+    st.on[ST_STARTMENU] = start_menu != 0; st.on[ST_ASKMODE] = pref_ask != 0; st.on[ST_SETICONS] = set_icons != 0;
+    st.on[ST_CLASSIC] = classic_icons != 0; st.on[ST_ANIM] = DoAnimation != 0; st.on[ST_WORLD] = world_anim != 0;
+    st.on[ST_SOUND] = UserSoundOn != 0; st.on[ST_AMBIENT] = ambient_on != 0; st.on[ST_SPEAK] = speak_tools != 0;
+    st.level = GameLevel; st.tileset = tileset_cur + 1; st.output = sound_output;
+    st.fxvol = sound_fx_vol; st.ambvol = sound_amb_vol;
+    for (int i = 0; i < 4; i++) if (!strcmp(pref_lang, code[i])) st.lang = i;
+    st.lang_labels = lang; st.set_labels = sets; st.out_labels = outs;
+    old = st;
+    memset(&h, 0, sizeof h);
+    h.refresh = refresh_pending; h.shared_sigs = 1UL << idcmp_port->mp_SigBit; h.blit = nc_blit;
+    h.test_shot = dbg_settings_test > 0 && dbg_dump[0] ? screen_shot : NULL;
+    h.answer_self = dbg_settings_test < 0 ? -dbg_settings_test : 0;
+    h.live = settings_live;
+    InitRequester(&blk);
+    blocked = Request(&blk, win);
+    r = settings_dialog(win, &st, &h);
+    if (blocked) EndRequest(&blk, win);
+    refresh_pending();
+    UserSoundOn = old.on[ST_SOUND]; ambient_on = old.on[ST_AMBIENT];   /* settings_live changed these: back to the start, OK sets them below */
+    sound_fx_vol = old.fxvol; sound_amb_vol = old.ambvol;
+    if (r != 1) { if (sound_output != old.output) sound_set_output(old.output); return 0; }
+    for (int i = 0; i < ST_N; i++)
+        if (st.on[i] != old.on[i]) { struct MenuItem it; memset(&it, 0, sizeof it); it.Flags = st.on[i] ? CHECKED : 0; do_command(cmd[i], win, &it); }
+    if (st.level != old.level) do_command(CMD_LEVEL + st.level, win, NULL);
+    if (st.output != sound_output) sound_set_output(st.output);
+    sound_fx_vol = st.fxvol; sound_amb_vol = st.ambvol;
+    if (st.tileset != old.tileset) { do_command(CMD_TILESET + st.tileset, win, NULL); menus_rebuild(); }   /* the check mark in Display > Graphics set */
+    if (st.lang != old.lang) do_command(CMD_LANG + st.lang, win, NULL);
+    prefs_save();
+    full_redraw = 1; toolbar_dirty = demand_dirty = 1; tb_label_only = 0;
+    return 1;
+}
+
+static void budget_tick(void)                    /* the budget window is open: the ambient sounds go on (AHI needs its chunks) */
+{
+    ambient_update();
+    ambient_tick(); ambient_tick(); ambient_tick();
+}
+
+static void budget_window(struct Window *win)   /* the core asked for the budget (yearly or menu): the window, then resume */
+{
+    struct budget_view v;
+    struct newcity_hooks h;
+    struct Requester blk;
+    int blocked, r;
+    memset(&v, 0, sizeof v);
+    budget_fill(&v);
+    v.pen_field = PEN_BAR; v.pen_text = PEN_TEXT; v.pen_red = PEN_V_RED; v.pen_green = PEN_V_LGREEN;
+    if (planar16) { v.pen_field = lut16[PEN_BAR]; v.pen_text = lut16[PEN_TEXT]; v.pen_red = lut16[PEN_V_RED]; v.pen_green = lut16[PEN_V_LGREEN]; }
+    memset(&h, 0, sizeof h);
+    h.refresh = refresh_pending; h.shared_sigs = 1UL << idcmp_port->mp_SigBit; h.blit = nc_blit;
+    h.test_shot = dbg_budget_test && dbg_dump[0] ? screen_shot : NULL;
+    h.tick = budget_tick; h.step = budget_step;
+    if (dbg_budget_test == 2) { budget_step(&v, 0, 1); budget_step(&v, 3, -1); budget_step(&v, 3, -1); }   /* test budgetstep: tax +1, police -10 % */
+    InitRequester(&blk);
+    blocked = Request(&blk, win);
+    r = budget_dialog(win, &v, &h);
+    if (blocked) EndRequest(&blk, win);
+    refresh_pending();
+    budget_close(r == 1, v.autob);
+    if (r < 0) logmsg("budget: no window (GadTools)");
+    menu_sync_pending = 1;                       /* Auto Budget may have changed */
+    full_redraw = 1;
+}
+
 
 /* the list of the graphics sets that can be deleted (Display > Manage graphics sets > Delete graphics set...): the index of
  * the chosen one, -1 = cancelled; without GadTools: the set in use, if it is not Micropolis */
@@ -3394,6 +3591,13 @@ static int real_main(int argc, char **argv)
         if (!strncmp(a, "jump=", 5)) { int jx = 0, jy = 0; sscanf(a + 5, "%d,%d", &jx, &jy); view_x = jx; view_y = jy; clamp_view(); setSpeed(0); }
         if (!strncmp(a, "sound=", 6)) sound_play(a + 6);               /* debug: play a sound at start */
         if (!strncmp(a, "scen=", 5)) { int n = atoi(a + 5); LoadScenario((short)n); recenter(); notice_show(n); }   /* debug: start a scenario */
+        if (!strncmp(a, "miniview=", 9)) { mini_view = atoi(a + 9) % MINI_VIEWS; mini_dirty = 1; }   /* debug: the mini map's view */
+        if (!strcmp(a, "ministeady")) dbg_mini_steady = 1;    /* debug: the problem marks do not blink (for pictures) */
+        if (!strcmp(a, "querytest")) {                       /* debug: the query window with bad values (colours) */
+            static const char *const v[6] = { "Industrial", "Very High", "Slum", "Dangerous", "Heavy", "Declining" };
+            for (int k = 0; k < 6; k++) strcpy(query_f[k], v[k]);
+            query_visible = 1; query_dirty = 1;
+        }
         if (!strncmp(a, "query=", 6)) { int qx = 60, qy = 50; sscanf(a + 6, "%d,%d", &qx, &qy); doZoneStatus((short)qx, (short)qy); }   /* debug */
         if (!strcmp(a, "modes")) {               /* debug: which display modes pass the filter */
             ULONG m = INVALID_ID; int n = 0;
@@ -3403,9 +3607,13 @@ static int real_main(int argc, char **argv)
             { char lb[40]; sprintf(lb, "modes accepted: %d", n); logmsg(lb); }
         }
         if (!strcmp(a, "quake")) { MakeEarthquake(); }   /* debug */
+        if (!strcmp(a, "monster")) { MakeMonster(); }    /* debug: the mini map's problems view */
+        if (!strcmp(a, "flood")) { MakeFlood(); }        /* debug */
         if (!strcmp(a, "help")) show_help();
         if (!strcmp(a, "savetest")) { save_city(win, "PROGDIR:cities/savetest.cty"); logmsg(status_msg); }   /* debug */
         if (!strncmp(a, "hover=", 6)) tool_hover = atoi(a + 6);   /* debug */
+        if (!strcmp(a, "nonotices")) opt_set(O_NOTICES, 0);        /* debug: messages only in the status line (screenshots) */
+        if (!strcmp(a, "minidrag")) dbg_minidrag = 1;             /* debug: a drag in the mini map that moves the view one tile right per frame */
         if (!strcmp(a, "hoverwalk")) dbg_hoverwalk = 1;           /* debug: the hover moves to the next tool every frame, like a mouse wandering over the palette */
         if (!strcmp(a, "dozetest")) {                  /* debug: bulldoze a row of fields; the log shows the rumble ("sound: play rumble") */
             int bx = (view_x + 8) << 4, by = (view_y + 6) << 4;
@@ -3481,8 +3689,15 @@ static int real_main(int argc, char **argv)
         if (!strncmp(a, "dump=", 5)) strncpy(dbg_dump, a + 5, sizeof dbg_dump - 1);
         if (!strcmp(a, "show=eval")) open_info_panel(P_EVAL);              /* debug: open a panel at start */
         if (!strcmp(a, "show=graph")) open_info_panel(P_GRAPH);
-        if (!strcmp(a, "show=sound")) open_info_panel(P_SOUND);
+        if (!strcmp(a, "graph120")) graph_set_range(120);
+        if (!strcmp(a, "settingstest")) { dbg_settings_test = 1; settings_window(win); dbg_settings_test = 0; }   /* debug: needs dump= before it */
+        if (!strncmp(a, "settingslive=", 13)) { const char *c = strchr(a, ','); dbg_settings_out = c ? atoi(c + 1) : -1; dbg_settings_test = -atoi(a + 13); settings_window(win); dbg_settings_test = 0; }   /* debug: the window stays open N ticks (1/10 s), then Cancel */
         if (!strcmp(a, "show=budget")) DoBudgetFromMenu();
+        if (!strcmp(a, "budgettest")) { dbg_budget_test = 1; DoBudgetFromMenu(); }   /* debug: needs dump= before it; the picture is taken in the main loop */
+        if (!strcmp(a, "budgetstep")) { dbg_budget_test = 2; autoBudget = 0; }   /* debug: as budgettest=year, with - and + pressed */
+        if (!strcmp(a, "budgettest=year")) { dbg_budget_test = 1; autoBudget = 0; }   /* debug: the same at the end of the year (Auto Budget off) */
+        if (!strncmp(a, "miniclick=", 10)) { int qx = 0, qy = 0, tx, ty; sscanf(a + 10, "%d,%d", &qx, &qy);   /* debug: a click into the mini map */
+            if (mini_hit(qx, qy, &tx, &ty)) { view_x = tx - VIEW_COLS / 2; view_y = ty - VIEW_ROWS / 2; clamp_view(); } }
         if (!strncmp(a, "at=", 3)) { int jx = 0, jy = 0; sscanf(a + 3, "%d,%d", &jx, &jy); view_x = jx; view_y = jy; clamp_view(); }   /* debug: scroll there, keep the speed */
         if (!strncmp(a, "speed=", 6)) set_level(atoi(a + 6));       /* debug: speed=0..4 as the keys (0 pause, 1 turtle ... 4 fast) */
         if (!strcmp(a, "show=map")) { open_info_panel(P_MAP); map_dirty = 1; }
@@ -3512,14 +3727,26 @@ static int real_main(int argc, char **argv)
     while (running) {
         struct IntuiMessage *m;
         while ((m = (struct IntuiMessage *)GetMsg(idcmp_port))) {
-            ULONG cls = m->Class;
-            UWORD code = m->Code;
-            int mx = m->MouseX, my = m->MouseY;
-            UWORD qual = m->Qualifier;
-            APTR iaddr = m->IAddress;
             struct Window *mw = m->IDCMPWindow;
             int pi = panel_index(mw);                             /* which panel window, or -1 = the game window */
+            struct IntuiMessage *gm = m;
+            if (pi >= 0 && mw->FirstGadget && (pi == P_EVAL || pi == P_NOTICE || pi == P_GRAPH)) {     /* a window with GadTools gadgets: GadTools sees its messages first */
+                gm = GT_FilterIMsg(m);
+                if (!gm) { ReplyMsg((struct Message *)m); continue; }   /* GadTools' own (e.g. a button being pressed) */
+            }
+            ULONG cls = gm->Class;
+            UWORD code = gm->Code;
+            int mx = gm->MouseX, my = gm->MouseY;
+            UWORD qual = gm->Qualifier;
+            APTR iaddr = gm->IAddress;
+            if (gm != m) GT_PostFilterIMsg(gm);
             ReplyMsg((struct Message *)m);
+            if ((cls == IDCMP_GADGETUP || cls == IDCMP_GADGETDOWN) && pi == P_GRAPH) {      /* range, series or Close */
+                if (graph_gadget(mw, (struct Gadget *)iaddr, code)) { panels[pi].close(); dirty = 1; }
+                continue;
+            }
+            if (cls == IDCMP_GADGETUP) { if (pi >= 0) panels[pi].close(); dirty = 1; continue; }   /* the other gadgets: Close (evaluation), Continue (notice) */
+            if (cls == IDCMP_GADGETDOWN) continue;
             if (dragging && mw != win) end_drag();                    /* a requester or window took the mouse while a road/rail/wire was being drawn */
             if (cls == IDCMP_MENUPICK) {
                 while (code != MENUNULL && g_menu) {                 /* g_menu, not main's first strip: menus_rebuild() replaces it */
@@ -3608,13 +3835,8 @@ static int real_main(int argc, char **argv)
                         view_x = tx - VIEW_COLS / 2; view_y = ty - VIEW_ROWS / 2; clamp_view();
                         map_drag = 1;
                     }
-                } else if (pi == P_SOUND) {                        /* sliders: press, drag, release */
-                    int kind = cls == IDCMP_MOUSEMOVE ? 1 : code == SELECTDOWN ? 0 : code == SELECTUP ? 2 : -1;
-                    if (cls == IDCMP_MOUSEMOVE || (cls == IDCMP_MOUSEBUTTONS && kind >= 0))
-                        if (sound_ui_mouse(ax, ay, kind)) sound_dirty = 1;
                 } else if (cls == IDCMP_MOUSEBUTTONS && code == SELECTDOWN && pn->click) {
-                    pn->click(ax, ay);
-                    *pn->dirty = 1;
+                    if (pn->click(ax, ay)) *pn->dirty = 1;           /* 0: the panel drew the change itself */
                 }
             } else {
                 /* mouse in the game window: window coordinates -> tile / world pixel */
@@ -3625,6 +3847,25 @@ static int real_main(int argc, char **argv)
                     if (th != tool_hover) { tool_hover = th; if (!toolbar_dirty) tb_label_only = 1; toolbar_dirty = 1; }
                 }
                 if (inview) { hover_x = wx >> 4; hover_y = wy >> 4; } else hover_x = -1;
+                {   int tx, ty, over;                                 /* the right button over the mini map switches its view, elsewhere it shows the menus */
+                    over = !mini_drag && mini_hit(mx, my, &tx, &ty);
+                    if (over != mini_rmb) {
+                        mini_rmb = over;
+                        Forbid();
+                        if (over) win->Flags |= WFLG_RMBTRAP; else win->Flags &= ~WFLG_RMBTRAP;
+                        Permit();
+                    }
+                    if (cls == IDCMP_MOUSEBUTTONS && code == MENUDOWN && over) mini_next_view();
+                }
+                {   int tx, ty;                                       /* the mini map: click or drag scrolls there */
+                    if (cls == IDCMP_MOUSEBUTTONS && code == SELECTUP) mini_drag = 0;
+                    else if (cls == IDCMP_MOUSEMOVE && mini_drag && !(qual & IEQUALIFIER_LEFTBUTTON)) mini_drag = 0;
+                    else if (((cls == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) || (cls == IDCMP_MOUSEMOVE && mini_drag)) && !dragging &&
+                             mini_hit(mx, my, &tx, &ty)) {
+                        view_x = tx - VIEW_COLS / 2; view_y = ty - VIEW_ROWS / 2; clamp_view();
+                        mini_drag = 1;
+                    }
+                }
                 if (cls == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
                     if ((mx < TB_W && my >= BAR_H) || btn_at(mx, my) >= 0) {
                         int i = tool_at(mx, my);
@@ -3646,7 +3887,7 @@ static int real_main(int argc, char **argv)
                         dragging = 1; drag_x = wx; drag_y = wy;
                     }
                 } else if (cls == IDCMP_MOUSEBUTTONS && code == SELECTUP) {
-                    if (dragging) { ToolUp(&editor, inview ? wx : drag_x, inview ? wy : drag_y); undo_commit(); dragging = 0; }
+                    if (dragging) { ToolUp(&editor, inview ? wx : drag_x, inview ? wy : drag_y); undo_commit(); dragging = 0; mini_month = -1; }   /* the mini map shows the stroke */
                 } else if (cls == IDCMP_MOUSEMOVE && dragging && !(qual & IEQUALIFIER_LEFTBUTTON)) {
                     end_drag();                                          /* the button is up but we never saw it (it went up over another window) */
                 } else if (cls == IDCMP_MOUSEMOVE && dragging && inview) {
@@ -3656,6 +3897,23 @@ static int real_main(int argc, char **argv)
             dirty = 1;
         }
         frame++;
+        if (mini_view == 0 && mini_step()) {                             /* problems view: the marks blink twice a second; without problems a look every 2 s */
+            struct timeval tn; long ms;
+            gettimeofday(&tn, NULL);
+            ms = (tn.tv_sec - mini_tick.tv_sec) * 1000L + (tn.tv_usec - mini_tick.tv_usec) / 1000;
+            if (ms >= (mini_problems ? 500 : 2000) || ms < 0) {
+                mini_tick = tn;
+                mini_blink = mini_problems && !dbg_mini_steady ? !mini_blink : 1;
+                mini_dirty = 1; mini_frame_only = 0; dirty = 1;
+            }
+        }
+        if (dbg_minidrag && frame > 20) { mini_drag = 1; if (view_x < WORLD_X - VIEW_COLS) view_x++; if (view_y < WORLD_Y - VIEW_ROWS && frame % 2) view_y++; }
+        if (view_x != mini_vx || view_y != mini_vy) {                    /* the view moved: the mini map's frame follows once it stands still */
+            static int lx = -1, ly = -1;
+            if (mini_drag) { if (!mini_dirty) mini_frame_only = 1; mini_dirty = 1; dirty = 1; }   /* dragging in the mini map: the frame follows the mouse at once */
+            else if (view_x != lx || view_y != ly) { lx = view_x; ly = view_y; mini_still = 0; }
+            else if (++mini_still >= 6) { mini_dirty = 1; dirty = 1; }
+        }
         if (SimSpeed != 1) turtle = 0;                                    /* the core changed the speed (game event, loaded city) */
         if (speed_level() != menu_speed) { menu_speed = speed_level(); menu_sync(); toolbar_dirty = 1; tb_label_only = 0; dirty = 1; }      /* keys, game events and the menu: the check mark follows the speed */
         if (dbg_hoverwalk) { int th = (frame % 36) / 2; if (th < NTOOLS && th != tool_hover) { tool_hover = th; if (!toolbar_dirty) tb_label_only = 1; toolbar_dirty = 1; dirty = 1; } }
@@ -3774,6 +4032,7 @@ static int real_main(int argc, char **argv)
                 dirty = 1;
             }
             if (ran) { TilesAnimated = !tiles_due; tiles_due = 0; }      /* sim_update() asks for an animation step after every call: only on the vehicle clock */
+            if (budget_pending) { budget_window(win); dirty = 1; }      /* the core asked for the budget (it has paused itself) */
             if (ec_freq && SimSpeed && n_glide) {                       /* vehicles: part of the way to their current position */
                 struct EClockVal ev; unsigned long long now; int f;
                 ReadEClock(&ev); now = ((unsigned long long)ev.ev_hi << 32) | ev.ev_lo;

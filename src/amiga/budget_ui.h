@@ -1,16 +1,12 @@
 #ifndef BUDGET_UI_H
 #define BUDGET_UI_H
 #include <exec/types.h>
-extern int budget_visible;
-#define BUDGET_X 118                          /* panel rectangle incl. border */
-#define BUDGET_Y 78
-#define BUDGET_W 404
-#define BUDGET_H 324
+struct budget_view;
+extern int budget_pending;                    /* the core asked for the budget: main opens the window (budget_dialog) */
 void budget_show(void);                       /* core asked for the budget ("UIShowBudgetAndWait") */
-void budget_set_totals(const char *cmd);      /* "UISetBudget {flow} {previous} {current} {collected} {tax}" */
+void budget_set_totals(const char *cmd);      /* "UISetBudget ..." (not needed: budget_show takes the figures) */
 void budget_set_values(const char *cmd);      /* "UISetBudgetValues ..." */
-void budget_draw(UBYTE *fb, int stride);      /* panel graphics into the frame buffer */
-void budget_text(void);                       /* panel text into the frame buffer (gfx_target must be set), after budget_draw */
-int  budget_click(int x, int y);              /* mouse click; returns 1 when handled */
-void budget_key_close(void);                  /* Esc / Return: continue */
+void budget_fill(struct budget_view *v);      /* the figures and settings for the window */
+void budget_step(void *v, int row, int delta);   /* - or + in row 0 tax, 1 road, 2 fire, 3 police; refills v */
+void budget_close(int keep, int autob);       /* Continue (keep) or Cancel; Auto Budget as set in the window; resumes */
 #endif

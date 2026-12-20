@@ -17,6 +17,7 @@
   @{" Bauwerkzeuge         " link TOOLS}
   @{" Tastatur und Maus    " link KEYS}
   @{" Fenster              " link WINDOWS}
+  @{" Stadtbewertung       " link EVALUATION}
   @{" Menüs                " link MENUS}
   @{" Animation            " link ANIMATION}
   @{" Die R-C-I-Balken     " link DEMAND}
@@ -53,7 +54,8 @@
 
   Fahren Sie mit der Maus über ein Symbol: Name und Preis erscheinen oben.
 
-  Abfrage        Zonenstatus (Dichte, Bodenwert, Kriminalität, Verschmutzung)
+  Abfrage        Zonenstatus (Dichte, Bodenwert, Kriminalität,
+                 Umweltbelastung)
   Planierraupe   entfernt alles, Preis 1
   Straße 10 pro Feld   Schiene 20 pro Feld   Stromleitung 5 pro Feld
   Park 10        Wohnen/Gewerbe/Industrie je 100 (Zonen 3x3)
@@ -66,7 +68,7 @@
   Radierer  entfernt die berührten Kreidelinien
 
   Straßen und Leitungen über Wasser werden als Brücken gebaut und kosten mehr.
-  Auto-Abriss (Menü Optionen > Spiel) räumt Trümmer automatisch weg.
+  Auto-Abriss (Projekt > Einstellungen..., Gruppe Spiel) räumt Trümmer automatisch weg.
 @endnode
 
 @node KEYS "Tastatur und Maus"
@@ -97,13 +99,68 @@
 
   Den Titelbalken des Bildschirms können Sie nach unten ziehen, um die
   Workbench zu sehen.
+
+  Was das Bewertungsfenster zeigt: @{"Stadtbewertung" link EVALUATION}.
+@endnode
+
+@node EVALUATION "Stadtbewertung"
+@toc MAIN
+
+  Einmal im Jahr bewertet das Spiel die Stadt (Menü Fenster/Bewertung,
+  Taste E).
+
+  @{b}Umfrage@{ub}: Bis zu 100 Bürger werden gefragt. "Macht der
+  Bürgermeister gute Arbeit?" ergibt die Ja-/Nein-Balken. Dann darf jeder
+  Bürger ein Problem nennen; die Prozentzahl ist der Anteil der Bürger,
+  die es genannt haben. Es ist eine Zufallsumfrage: Sie zeigt, was die
+  Leute im Vergleich am meisten stört, und schwankt von Jahr zu Jahr
+  etwas.
+
+  @{b}Kritikalität@{ub}: Der Balken neben jedem der vier größten Probleme zeigt
+  den Wert, mit dem das Spiel selbst rechnet (0-255, voller Balken =
+  255). In der Umfrage wird ein Problem mit der Wahrscheinlichkeit
+  Wert / 300 genannt.
+
+    Kriminalität       durchschnittliche Kriminalität der Stadt
+    Umweltbelastung    durchschnittliche Verschmutzung
+    Wohnkosten         durchschnittlicher Bodenwert x 0,7
+    Steuern            Steuersatz x 10 (7 % = 70)
+    Verkehr            durchschnittliche Verkehrsdichte x 2,4
+    Arbeitslosigkeit   (Einwohner / (8 x Arbeitsplätze in Gewerbe und
+                       Industrie) - 1) x 255, 0 solange es genug Arbeit
+                       gibt
+    Brände             Anzahl der Feuer x 5
+
+  @{b}Farben@{ub}: Rot über der Grenze, ab der das Spiel selbst eine Meldung
+  zeigt, grün darunter:
+
+    Kriminalität    über 100    "Kriminalität sehr hoch."
+    Umweltbelastung über 60     "Umweltverschmutzung sehr hoch."
+    Verkehr         über 60     "Häufige Staus gemeldet."
+    Steuern         über 12 %   "Bürger verärgert. Steuersatz zu hoch."
+
+  Wohnkosten, Arbeitslosigkeit und Brände haben im Spiel keine solche
+  Grenze: Ihr Balken ist blau.
+
+  @{b}Gesamtpunkte@{ub} (0-1000): Die sieben Werte werden addiert und durch 3
+  geteilt (höchstens 256); die Punkte beginnen bei (256 - das) x 4. Dann
+  werden sie gesenkt, wenn Wohnen, Gewerbe oder Industrie ein Stadion,
+  einen Hafen oder einen Flughafen brauchen, wenn Straßen, Polizei oder
+  Feuerwehr zu wenig Geld bekommen und wenn die Nachfrage stark negativ
+  ist. "Änderung pro Jahr" ist der Unterschied zum Vorjahr.
+
+  @{b}Anlagenwert@{ub}: der Wert dessen, was die Stadt gebaut hat - Straße
+  $5.000 und Bahn $10.000 je Feld, Polizei- und Feuerwache $1.000.000,
+  Krankenhaus $400.000, Stadion und Kohlekraftwerk $3.000.000, Hafen
+  $5.000.000, Atomkraftwerk $6.000.000, Flughafen $10.000.000. Er zählt
+  nicht für die Punkte.
 @endnode
 
 @node MENUS "Menüs"
 @toc MAIN
 
-  Projekt      neue Stadt, laden, speichern, rückgängig / wiederholen,
-               Über, Hilfe, beenden
+  Projekt      neue Stadt, laden, speichern, Einstellungen, rückgängig /
+               wiederholen, Über, Hilfe, beenden
                (Laden importiert auch Städte des Original-SimCity für Amiga
                und Atari ST, Dateien ohne Endung; sie werden als neue
                .cty-Datei gespeichert)
@@ -113,19 +170,26 @@
                Flüsse und Insel (Zufall oder eine feste Menge; wird gemerkt).
                "Neues Gelände" erzeugt eine Karte mit diesen Vorgaben,
                "Diese Karte übernehmen" beginnt die Stadt auf der gezeigten.
+               "Einstellungen..." (Amiga+P, unter "Stadt speichern unter...")
+               öffnet ein Fenster mit allen Einstellungen in fünf Gruppen.
+               Spiel: Auto-Abriss, Auto-Haushalt, Katastrophen und die Stufe
+               Leicht / Mittel / Schwer (Startgeld einer neuen Stadt).
+               Meldungen: in der Statuszeile, als Fenster, zu Ereignissen
+               springen. Beim Programmstart: Startmenü zeigen, Bildschirmmodus
+               fragen, Sprache Automatisch (Systemeinstellung) / English /
+               Deutsch / Polski (ab dem nächsten Start). Darstellung:
+               Grafiksatz, Werkzeug-Symbole des Satzes, klassische
+               Werkzeug-Symbole, Animation Stadt, Animation Welt.
+               Toneinstellungen: Ton, Hintergrundgeräusche, Werkzeugnamen
+               sprechen, die Ausgabe (System oder AHI-Einheit 0-3) und die
+               Lautstärke von Effekten und Hintergrund. Ton, Lautstärken und
+               Ausgabe wirken sofort, solange das Fenster offen ist. OK
+               (Return) übernimmt und speichert alles, Abbrechen (Esc) lässt
+               alles, wie es war.
   Tempo        Pause / Schildkröte / langsam / mittel / schnell; eine
                gespeicherte Stadt behält ihr Tempo (pausiert gespeichert:
                sie beginnt mit mittel)
-  Optionen     Spiel: Auto-Abriss, Auto-Haushalt, Katastrophen und die Stufe
-               Leicht / Mittel / Schwer (Startgeld einer neuen Stadt).
-               Meldungen: in der Statuszeile, als Fenster, zu Ereignissen
-               springen. Toneinstellungen (Fenster mit Schaltern,
-               Lautstärkereglern und der Ausgabe: System oder AHI). Sprache:
-               Automatisch (Systemeinstellung) / English / Deutsch / Polski
-               (ab dem nächsten Start). Beim Programmstart: Startmenü zeigen,
-               Bildschirmmodus fragen.
-  Darstellung  Animation Stadt, Animation Welt, klassische Werkzeug-Symbole
-               und:
+  Darstellung  der Grafiksatz und seine Verwaltung:
   Grafiksatz   Micropolis oder ein Satz von den Disketten "SimCity Graphics
                Set 1 & 2" des Original-Amiga-SimCity (Ancient Asia, Medieval
                Times, Wild West, Future USA, Future Europe, Moon Colony und die
@@ -164,15 +228,32 @@
                Micropolis. Der originale Grafiksatz von Micropolis ist im
                Spiel eingebaut, steht nicht in der Liste und kann nicht
                gelöscht werden.
-  Fenster      Haushalt, Bewertung, Diagramme
-  Karte        Ansichten: Strom, Verkehr, Verschmutzung, Kriminalität, Bodenwert ...
+  Fenster      Haushalt, Bewertung, Diagramme. Das Haushaltsfenster zeigt den
+               Jahresabschluss (Steuereinnahmen, bezahlte Etats, Jahressaldo
+               in Rot oder Grün, aktuelles Guthaben) und darunter Steuersatz,
+               Straßen-, Feuerwehr- und Polizeietat mit - und + (Steuer um 1
+               %, Etats um 5 %), was jeder Etat benötigt und was er bezahlt
+               bekommt, sowie den Schalter Auto-Haushalt. Weiter (Return oder
+               Schließsymbol) behält die Einstellungen, Abbrechen (Esc) stellt
+               die alten wieder her. Das Bewertungsfenster zeigt die Umfrage
+               (Ja / Nein als Balken), die größten Probleme als Balken, die
+               Statistik und die Gesamtpunkte mit der Änderung pro Jahr und
+               einem Balken auf der Skala 0-1000; es bleibt offen, während das
+               Spiel läuft, und folgt der jährlichen Bewertung. Das
+               Verlaufsfenster zeigt Wohnen, Gewerbe, Industrie, Geld,
+               Kriminalität und Umweltbelastung über die letzten 10 oder 120
+               Jahre, die Jahre darunter; die Kästchen (oder ein Klick auf
+               den Namen) blenden jede Kurve ein und aus. Es bleibt ebenfalls
+               offen und bekommt jeden Spielmonat einen neuen Wert.
+  Karte        Ansichten: Strom, Verkehr, Umweltbelastung, Kriminalität,
+               Bodenwert ...
   Katastrophen Feuer, Überschwemmung, Tornado, Erdbeben, Monster, Kernschmelze
 @endnode
 
 @node ANIMATION "Animation"
 @toc MAIN
 
-  Darstellung/Animation Stadt schaltet die animierten Kacheln der Stadt: den
+  Animation Stadt (Projekt > Einstellungen..., Gruppe Darstellung) schaltet die animierten Kacheln der Stadt: den
   Verkehr auf den Straßen, Rauch, Wasser, Feuer und Explosionen. Die Autos
   gehören zu den Straßenkacheln und sind keine eigenen Fahrzeuge: Ist die
   Animation aus, ändert eine Straße ihr Bild nur, wenn die Simulation dort mehr
@@ -181,7 +262,7 @@
   weil sie zur Simulation gehören (Zug- und Flugzeugunglücke, die
   Verkehrsmeldungen des Hubschraubers).
 
-  Darstellung/Animation Welt schaltet die Brandung an den Küsten (Wellen, die
+  Animation Welt schaltet die Brandung an den Küsten (Wellen, die
   anrollen und zurückfließen) und die Windböen über den Wäldern. Beide sind
   getrennt, damit ein langsamer Rechner auf die zweite verzichten kann.
 @endnode
@@ -192,6 +273,27 @@
   Die drei Balken unter den Werkzeugsymbolen (links) zeigen den Bedarf an Wohn- (R), Gewerbe- (C)
   und Industriezonen (I). Nach oben heißt: Es wird mehr gewünscht. Nach
   unten heißt: Es gibt zu viel davon.
+
+  Unter den Tempo-Knöpfen zeigt eine kleine Karte die ganze Stadt. Der
+  weiße Rahmen ist der Ausschnitt auf dem Bildschirm; ein Klick oder
+  Ziehen in der Karte scrollt dorthin. Ein Klick mit der rechten Maustaste
+  schaltet die Ansicht um (ihr Name erscheint in der Statuszeile, die
+  Ansicht bleibt für den nächsten Start):
+
+    Probleme     Standard: freies Land dunkelgrau, Wald dunkelgrün, Wasser
+                 dunkelblau, Straßen, Bahn und Leitungen mittelgrau,
+                 Gebäude hellgrau. Zonen ohne Strom blinken rot; Feuer,
+                 Überschwemmung, Strahlung, Monster und Tornado blinken
+                 orange.
+    Zonen        Wohnen hellgrün, Gewerbe blau, Industrie gelb.
+    Verkehr, Umweltbelastung, Kriminalität, Bodenwert
+                 die Stufen der Übersichtskarte (hellgrau, gelb, orange,
+                 rot = gering bis sehr hoch).
+
+  Sie zeigt ein Pixel pro Feld, wenn Platz ist (ab 512 Zeilen), bei 480
+  Zeilen ein Pixel pro 2 x 2 Felder, und fehlt, wenn auch das nicht passt.
+  Sie wird einmal im Spielmonat neu gezeichnet, nach dem Bauen und wenn das
+  Scrollen aufhört; die Ansicht Probleme auch zweimal pro Sekunde.
 @endnode
 
 @node SCENARIOS "Szenarien"
@@ -212,8 +314,8 @@
   Beim Start listet ein Requester die nutzbaren Modi auf: RTG-Modi
   (640x480 bis 800x600) und, ohne Grafikkarte, die Modi des Amiga-Chipsatzes
   (AGA 256 Farben, OCS/ECS 16 Farben; ab 640x400, z. B. PAL:High Res
-  Laced). Sie können "Immer verwenden" wählen; Optionen/Beim Programmstart/Bildschirmmodus
-  beim Start fragen schaltet die Frage wieder ein.
+  Laced). Sie können "Immer verwenden" wählen; "Bildschirmmodus fragen" in
+  Projekt > Einstellungen... schaltet die Frage wieder ein.
 
   Die Einstellungen stehen in ENVARC:Micropolis.prefs. ToolTypes des Icons:
   SIZE=800x600 (feste Größe, keine Frage), CITY=<Datei> (öffnet sie direkt,
@@ -227,7 +329,7 @@
   P96Prefs, oder ENVARC:Picasso96/AsyncBlits = Yes), auf einer ZZ9000 etwa
   15-20 % schneller. Einen 8-Bit-Bildschirmmodus wählen: Auf einer Indivision
   ECS V4 braucht ein 16-Bit-Modus fast doppelt so lange. Auf einem langsamen
-  Rechner spart Darstellung/Animation Stadt aus am meisten Arbeit.
+  Rechner spart Animation Stadt aus (Einstellungen) am meisten Arbeit.
 @endnode
 
 @node CHEATS "Cheat-Wörter"
